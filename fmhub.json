@@ -5,6 +5,7 @@
   "kinds": [
     "synth"
   ],
+  "play": "https://markstez05.github.io/starflex-fm1/play/",
   "image": "docs/img/s.png",
   "color": "#C9F531",
   "sounds": "own: no recordings; every sound is made live, and the riffs are from the author's own songs",

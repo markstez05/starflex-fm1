@@ -2,6 +2,8 @@
 
 ![The start-up screen](docs/img/s.png) ![First Flight](docs/img/first-flight.png) ![F.I.L.E.X.](docs/img/filex.png) ![Monstro](docs/img/monstro.png)
 
+**[Play it in your browser](https://markstez05.github.io/starflex-fm1/play/)**
+
 A synth firmware built around the album [ST@R•FL€X](https://open.spotify.com/artist/6zrffBZmOWviVgVeyoek44) by Mark Stesney.
 
 - 90 sounds in eight banks, one for each track, including a choir and a solo opera voice
