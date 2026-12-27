@@ -1,0 +1,33 @@
+wait 9500
+midi C0 62 00
+wait 100
+expect sound 98
+key 0 down 100 0
+wait 60
+shot kit.png
+key 0 up
+tap REC
+wait 100
+key 0 down 100 0
+wait 40
+key 0 up
+wait 900
+key 2 down 100 0
+wait 40
+key 2 up
+wait 900
+tap REC
+wait 100
+expect play 1
+tap REC
+wait 100
+key 6 down 100 0
+wait 40
+key 6 up
+tap REC
+wait 100
+expect play 1
+turn PRESET -1
+wait 100
+expect play 1
+expect sound 79

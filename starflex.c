@@ -30,7 +30,7 @@ enum{POLY,MONO,UNI};
 typedef struct{const char*n;u8 p[NP];}snd_t;
 #define BANKS 8
 #define PER 10
-#define SFVER "1.0.1"
+#define SFVER "1.1.0"
 #define CHM 0.350f
 #define CHB 40                               /* choir and drum levels: boot songs, then loops */
 #define DGB 1.150f
@@ -200,20 +200,49 @@ static void unhold(i32 n,i32 force){i32 i,j;if(!force){if(physical>0)physical--;
  if(arpon){if(!nh)arp_stop();return;}
  if(P[MODE]!=POLY&&nh){i32 l=nh-1;if(V[0].note==n){v_on(held[l],hvel[l]);if(!uionly)evw--;}return;}
  v_off(n);}
-static void key(i32 n,i32 v,i32 fromloop){
- if(rec&&!fromloop){if(!nlev&&!looplen){recstart=clockn;}if(nlev<256){lev[nlev].t=clockn-recstart;lev[nlev].n=(u8)n;lev[nlev++].v=(u8)v;}}
- if(v)hold(n,v);else unhold(n,0);}
+static i32 lmel;static u32 rec0;
+#define BEAT ((u32)(SR*60.0f/P[TEMPO]))
+static void key(i32 n,i32 v,i32 fromloop);
 static void release_all(void){nh=0;physical=0;arp_stop();all_off();}
 static void loop_stop(void){play=0;release_all();}
 
+static u32 msgt;static char msg[2][24];
+static void cpy(char*d,const char*s){i32 i=0;while(s[i]&&i<22){d[i]=s[i];i++;}d[i]=0;}
+static void say(const char*a,const char*b){cpy(msg[0],a);cpy(msg[1],b);msgt=70;}
+#define KIT (NS+USERS)
 /* A small drum kit for the songs that lean on theirs: kick, snare, two hats and a crash, made of a sine and some noise. */
 enum{DK=1,DS=2,DH=4,DO=8,DC=16};
 static float dkp,dke,dkf,dse,dsp,dhe,dhr=0.999f,dce,dnl,dnm,dgain=1;
-static void drum(i32 b){if(b&DK){dke=1;dkf=1;dkp=0;}if(b&DS)dse=1;if(b&DO){dhe=1;dhr=0.99965f;}else if(b&DH){dhe=0.7f;dhr=0.9984f;}if(b&DC)dce=1;}
-static inline float drums(void){float n,h,o;if(dke+dse+dhe+dce<0.0004f)return 0;n=rndf();h=n-dnl;dnl=n;dnm+=(n-dnm)*0.35f;
- dkp+=(47+165*dkf*dkf+70*dkf)*(1.0f/44100);if(dkp>=1)dkp-=1;dsp+=(185+60*dse)*(1.0f/44100);if(dsp>=1)dsp-=1;
- o=sat(sin1(dkp)*dke*1.9f+dkf*dkf*dkf*n*0.25f)*0.95f+(dse>0.0005f?(sin1(dsp)*0.5f*dse+(dnm*1.5f+h*0.35f))*dse*0.62f:0)+h*dhe*0.20f+h*dce*0.20f;
- dke*=0.99972f;dkf*=0.99868f;dse*=0.99958f;dhe*=dhr;dce*=0.999945f;return o*dgain;}
+/* The kit you play adds a clap, a rim, a shaker, three toms and a zap. Its four knobs: FAT, LONG, EDGE, XCITE. */
+static u8 KP[4]={64,64,64,0};static float kfat=1,klong=1,kedge=1,kdrv;
+static float dcl,dtp,dte,dtf,dre,drp,dze,dzp,dvk=1,dnb;static i32 dct=9999;static u32 padc[12];
+static void drum(i32 b){if(b&DK){dke=1;dkf=1;dkp=0;}if(b&DS)dse=1;if(b&DO){dhe=1;dhr=0.99965f;}else if(b&DH){dhe=0.7f;dhr=0.9984f;}if(b&DC)dce=1;kfat=klong=kedge=1;kdrv=0;}
+static const char*const PADN[12]={"KICK","ZAP","SNARE","RIM","CLAP","SHAKER","HAT","OPEN HAT","LOW TOM","TOM","HIGH TOM","CRASH"};   /* from the lowest key, F, up */
+static void pad(i32 n,i32 vel){i32 i=(n+7)%12;float v=0.35f+0.65f*vel/127.0f;note_seen(n,vel);padc[i]=clockn|1;dgain=1.7f;
+ kfat=exp2_((64-KP[0])/80.0f);klong=exp2_((64-KP[1])/32.0f);kedge=KP[2]/64.0f;kdrv=KP[3]/127.0f;
+ switch(i){case 0:dke=v;dkf=1;dkp=0;break;case 1:dze=v;dzp=0;break;case 2:dse=v;break;case 3:dre=v;drp=0;break;case 4:dcl=v;dvk=v;dct=0;break;case 5:dhe=0.45f*v;dhr=0.9992f;break;
+  case 6:dhe=v;dhr=0.9984f;break;case 7:dhe=v;dhr=0.99965f;break;case 11:dce=v;break;default:dte=v;dtp=0;dtf=i==8?82:i==9?118:165;}}
+static inline float drums(void){float n,h,o,x;if(dke+dse+dhe+dce+dcl+dte+dre+dze<0.0004f)return 0;n=rndf();h=n-dnl;dnl=n;dnm+=(n-dnm)*0.35f;dnb+=(dnm-dnb)*0.08f;
+ dkp+=(47+165*dkf*dkf+70*dkf)*kfat*(1.0f/44100);if(dkp>=1)dkp-=1;dsp+=(185+60*dse)*(1.0f/44100);if(dsp>=1)dsp-=1;
+ o=sat(sin1(dkp)*dke*1.9f+dkf*dkf*dkf*n*0.25f*dke)*0.95f+(dse>0.0005f?(sin1(dsp)*0.5f*dse+(dnm*1.5f+h*0.35f)*kedge)*dse*0.62f:0)+(h*dhe*0.20f+h*dce*0.20f)*kedge;
+ if(dte>0.0005f){dtp+=dtf*(1+0.9f*dte*dte)*kfat*(1.0f/44100);if(dtp>=1)dtp-=1;o+=sat(sin1(dtp)*dte*1.6f+dnm*dte*dte*0.2f)*0.75f;dte*=1-0.00022f*klong;}
+ if(dcl>0.0005f){o+=(dnm-dnb)*dcl*1.7f*kedge;dct++;if(dct==440||dct==900||dct==1400)dcl=dvk;dcl*=dct<1400?0.9962f:1-0.00050f*klong;}
+ if(dre>0.0005f){drp+=1720*(1.0f/44100);if(drp>=1)drp-=1;o+=(sin1(drp)*0.55f+h*0.22f*kedge)*dre;dre*=0.9966f;}
+ if(dze>0.0005f){dzp+=(70+3400*dze*dze*dze)*kfat*(1.0f/44100);if(dzp>=1)dzp-=1;x=sin1(dzp);o+=x*dze*0.62f;dze*=1-0.00030f*klong;}
+ if(kdrv>0.01f)o=sat(o*(1+3*kdrv))*(1-0.35f*kdrv);
+ dke*=1-0.00028f*klong;dkf*=0.99868f;dse*=1-0.00042f*klong;dhe*=1-(1-dhr)*klong;dce*=1-0.000055f*klong;return o*dgain;}
+/* Into the loop, in order of time. rec 1 is the first take, rec 2 a layer on top. Drums move to the nearest 16th; one that is
+ * moved ahead of now (or past the end) has already been heard, so it sits out its first turn (the top bit of v). */
+static void lev_add(i32 n,i32 v){u32 t,b=BEAT;i32 j,wait=0;
+ if(rec==1){if(!nlev&&!looplen){recstart=clockn;if(n&128){u32 g=clockn-rec0;recstart=rec0+(g*4+b/2)/b*b/4;}}t=(i32)(clockn-recstart)<0?0:clockn-recstart;}else t=loopt;
+ if(n&128){u32 q=(t*4+b/2)/b*b/4;if(rec==2){wait=q>t;if(q>=looplen)q=0;}t=q;}else lmel=1;
+ if(nlev>=256){say("LOOP","FULL");return;}
+ for(j=nlev;j>0&&lev[j-1].t>t;j--)lev[j]=lev[j-1];
+ lev[j].t=t;lev[j].n=(u8)n;lev[j].v=(u8)(v|(wait?128:0));nlev++;if(rec==2&&(j<loopi||(!wait&&t<=loopt)))loopi++;}
+static void key(i32 n,i32 v,i32 fromloop){
+ if(fromloop?n&128:cur==KIT){if(!v)return;if(!fromloop&&rec)lev_add(n|128,v);pad(n&127,v);if(!fromloop){say(PADN[(n+7)%12],"DRUM KIT");msgt=24;}return;}
+ if(rec&&!fromloop)lev_add(n,v);
+ if(v)hold(n,v);else unhold(n,0);}
 static u8 CP[NP];static float cgain;
 static void choir_on(i32 a,i32 b,i32 vel){i32 i;if(a<=1){V[NV].gate=V[NV+1].gate=0;return;}for(i=0;i<2;i++){voice_t*v=&V[NV+i];i32 n=i?b:a;if(v->amp<0.002f)v->s1=v->s2=v->s3=v->s4=0;v->note=n;v->tgt=v->inc=mtof((float)n);if(!v->gate){v->stage=0;v->fe=1;}else v->fe=0.6f;v->gate=1;v->vel=vel/127.0f;}}
 static i32 choir_at(const u8*c,i32 k,i32 vel){for(;*c!=255;c+=3)if(c[0]==k){choir_on(c[1],c[2],vel);return 1;}return 0;}
@@ -231,9 +260,12 @@ static const u8 LR_C_FIP[64]={0,83,86,4,84,88,12,81,84,14,84,88,20,84,89,28,81,8
 static const u8 LR_HOP[128]={81,1,1,1,1,1,1,1,1,1,74,1,1,78,1,1,79,1,1,1,1,1,1,1,1,1,79,1,1,81,1,1,84,1,1,1,1,1,1,1,1,1,84,1,1,86,1,1,83,1,1,1,1,1,1,1,1,1,83,1,1,84,1,1,81,1,1,1,1,1,1,1,1,1,74,1,1,78,1,1,79,1,1,1,1,1,1,1,1,1,79,1,1,81,1,1,84,1,1,1,1,1,1,1,1,1,84,1,1,86,1,1,83,1,1,1,1,1,1,1,1,1,83,1,1,84,1,1},LB_HOP[128]={38,1,1,1,1,1,38,1,1,1,1,1,1,1,1,1,38,1,1,1,1,1,38,1,1,1,1,1,1,1,1,1,33,1,1,1,1,1,33,1,1,1,1,1,1,1,1,1,40,1,1,1,1,1,40,1,1,1,1,1,1,1,1,1,38,1,1,1,1,1,38,1,1,1,1,1,1,1,1,1,38,1,1,1,1,1,38,1,1,1,1,1,1,1,1,1,33,1,1,1,1,1,33,1,1,1,1,1,1,1,1,1,40,1,1,1,1,1,40,1,1,1,1,1,1,1,1,1};
 static const u8 LR_D_HOP[128]={5,0,0,0,4,0,1,0,6,0,0,0,0,0,1,0,5,0,0,0,5,0,0,0,6,0,0,0,0,0,1,0,5,0,0,0,4,0,1,0,6,0,0,0,0,0,1,0,5,0,0,0,5,0,0,0,6,0,0,0,0,0,1,0,21,0,0,0,4,0,1,0,6,0,0,0,8,0,1,0,5,0,0,0,5,0,0,0,6,0,0,0,8,0,1,0,5,0,0,0,4,0,1,0,6,0,0,0,8,0,1,0,5,0,0,0,5,0,0,0,6,0,0,0,8,0,1,0};
 static const u8 LR_C_HOP[25]={0,57,66,16,57,66,32,57,64,48,59,67,64,57,66,80,57,66,96,57,64,112,59,67,255};
-static const u8 LR_BOA[32]={49,1,44,1,49,1,64,1,49,1,44,1,64,1,49,1,49,64,1,61,64,1,1,69,52,1,57,1,64,1,61,1},LB_BOA[32]={37,1,1,1,1,1,37,1,1,37,1,1,37,1,1,1,33,1,1,1,1,1,33,1,1,33,1,1,33,1,1,1};
-static const u8 LR_RMR[128]={60,60,60,60,60,60,60,60,60,60,60,60,60,62,64,65,67,67,67,67,67,67,65,65,65,65,65,65,64,64,64,64,62,62,62,62,62,62,62,62,62,62,62,62,62,62,62,62,65,65,65,65,65,65,64,64,64,64,64,64,62,62,62,62,60,60,60,60,60,60,60,60,60,60,60,60,60,62,64,65,67,67,67,67,67,67,65,65,65,65,65,65,64,64,64,64,62,62,62,62,62,62,62,62,62,62,62,62,62,62,62,62,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65},LB_RMR[128]={36,1,1,36,1,1,36,1,36,1,1,36,1,36,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,38,1,1,38,1,1,38,1,38,1,1,38,1,38,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,36,1,1,36,1,1,36,1,36,1,1,36,1,36,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};
-static const struct{const u8*r,*b;u8 n,bpm,snd,bass,mul;const u8*d,*c;}LOOPS[BANKS]={{LR_ALP,LB_ALP,64,120,8,7,1,LR_D_ALP,0},{LR_FF,LB_FF,64,120,11,2,1,0,LR_C_FF},{LR_MOP,LB_MOP,128,70,88,89,2,LR_D_MOP,0},{LR_REL,LB_REL,128,120,38,44,1,0,0},{LR_FIP,LB_FIP,128,120,44,46,1,LR_D_FIP,LR_C_FIP},{LR_HOP,LB_HOP,128,125,55,2,1,LR_D_HOP,LR_C_HOP},{LR_BOA,LB_BOA,32,120,61,57,1,0,0},{LR_RMR,LB_RMR,128,120,78,79,1,0,0}};
+static const u8 LR_BOA[64]={59,1,1,1,76,1,64,1,80,1,64,1,68,76,59,1,61,1,73,1,76,1,64,1,80,1,61,1,68,61,76,1,57,1,64,1,76,1,64,1,80,1,68,1,76,1,68,1,59,1,76,1,1,75,1,66,78,1,59,1,66,75,71,1},LB_BOA[64]={40,1,1,1,1,1,40,1,40,1,1,1,1,1,1,1,37,1,1,1,37,1,1,1,37,1,1,1,1,1,1,1,33,1,1,1,33,1,1,1,33,1,1,1,1,1,1,1,35,1,1,1,35,1,1,1,35,1,1,1,1,1,1,1};
+static const u8 LR_C_BOA[25]={0,59,64,8,64,68,16,56,61,24,61,64,32,57,64,40,64,68,48,54,59,56,59,66,255};
+static const u8 LR_RMR[128]={72,1,72,1,1,1,72,1,1,1,72,1,1,74,76,77,79,1,79,1,79,1,77,1,1,77,1,1,76,1,76,1,74,1,74,1,1,1,74,1,1,1,74,1,1,1,74,1,77,1,77,1,77,1,76,1,1,76,1,1,74,1,71,1,72,1,72,1,1,1,72,1,1,1,72,1,1,74,76,77,79,1,79,1,79,1,77,1,1,77,1,1,76,1,76,1,81,1,81,1,1,1,81,1,1,1,81,1,1,1,81,1,79,1,79,1,1,1,79,1,1,1,79,1,67,1,71,1},LB_RMR[128]={0,38,38,38,0,38,38,38,0,38,38,38,0,38,38,38,0,41,41,41,0,41,41,41,0,41,41,41,0,41,41,41,0,43,43,43,0,36,36,36,0,36,36,36,0,43,43,43,0,43,43,43,0,43,41,41,0,41,41,41,0,40,40,40,0,38,38,38,0,38,38,38,0,38,38,38,0,38,38,38,0,41,41,41,0,41,41,41,0,41,41,41,0,41,41,41,0,43,43,43,0,36,36,36,0,36,36,36,0,43,43,43,0,43,43,43,0,43,43,43,0,43,43,43,0,43,43,43};
+static const u8 LR_D_RMR[128]={17,0,4,0,3,0,4,0,1,0,4,0,3,0,8,0,1,0,4,0,3,0,4,0,1,0,4,0,3,0,8,0,1,0,4,0,3,0,4,0,1,0,4,0,3,0,8,0,1,0,4,0,3,0,4,0,1,0,4,0,3,0,9,0,17,0,4,0,3,0,4,0,1,0,4,0,3,0,8,0,1,0,4,0,3,0,4,0,1,0,4,0,3,0,8,0,1,0,4,0,3,0,4,0,1,0,4,0,3,0,8,0,1,0,4,0,3,0,4,0,1,0,4,0,3,0,10,2};
+static const u8 LR_C_RMR[31]={0,57,60,16,53,60,32,55,62,48,59,62,54,57,60,60,52,59,64,57,60,80,53,60,96,55,62,112,59,62,255};
+static const struct{const u8*r,*b;u8 n,bpm,snd,bass,mul;const u8*d,*c;}LOOPS[BANKS]={{LR_ALP,LB_ALP,64,120,8,7,1,LR_D_ALP,0},{LR_FF,LB_FF,64,120,11,2,1,0,LR_C_FF},{LR_MOP,LB_MOP,128,70,88,89,2,LR_D_MOP,0},{LR_REL,LB_REL,128,120,38,44,1,0,0},{LR_FIP,LB_FIP,128,120,44,46,1,LR_D_FIP,LR_C_FIP},{LR_HOP,LB_HOP,128,125,55,2,1,LR_D_HOP,LR_C_HOP},{LR_BOA,LB_BOA,64,73,61,57,1,0,LR_C_BOA},{LR_RMR,LB_RMR,128,120,78,79,1,LR_D_RMR,LR_C_RMR}};
 static i32 lsong,lstep,lr,lb,lrt,lbt;static float lphase;
 static void bass_on(i32 n,i32 vel){voice_t*v=&V[NV-1];note_seen(n,vel);if(v->amp<0.002f)v->s1=v->s2=v->s3=v->s4=0;v->note=n;v->tgt=v->inc=mtof((float)n);v->gate=1;v->stage=0;v->fe=1;v->vel=vel/127.0f;v->age=++ages;}
 static void song_step(void){i32 k=lstep;if(LOOPS[lsong].d)drum(LOOPS[lsong].d[k]);if(LOOPS[lsong].c&&choir_at(LOOPS[lsong].c,k,104))CP[FMI]=(u8)(k*2<LOOPS[lsong].n?10:112);
@@ -241,11 +273,11 @@ static void song_step(void){i32 k=lstep;if(LOOPS[lsong].d)drum(LOOPS[lsong].d[k]
  if(lr&&(r!=1||++lrt>4)){v_off(lr);lr=0;}if(lb&&(b!=1||++lbt>8)){V[NV-1].gate=0;lb=0;}
  if(b>1){bass_on(b,k&3?84:104);lb=b;lbt=0;}                 /* the bass keeps its own sound and the last voice */
  if(r>1){v_on(r,k&3?88:112);lr=r;lrt=0;}}
-static i32 sndat(i32 p){i32 b,i;for(b=0;b<BANKS;b++){if(p<PER)return b*PER+p;p-=PER;for(i=NC1;i<NS;i++)if(BKOF(i)==b&&!p--)return i;}return NS+p;}
-static i32 sndpos(i32 i){i32 p;for(p=0;p<NS;p++)if(sndat(p)==i)return p;return i;}
-static i32 nsounds(void){return NS+USERS;}
+static i32 sndat(i32 p){i32 b,i;for(b=0;b<BANKS;b++){if(p<PER)return b*PER+p;p-=PER;for(i=NC1;i<NS;i++)if(BKOF(i)==b&&!p--)return i;}return p==0?KIT:NS+p-1;}
+static i32 sndpos(i32 i){i32 p;for(p=0;p<NS;p++)if(sndat(p)==i)return p;return i==KIT?NS:i+1;}
+static i32 nsounds(void){return NS+USERS+1;}
 static void load(i32 i){i32 k,n=nsounds();const u8*s;i32 a=arpon;
- i=(i%n+n)%n;cur=i;bank=i<NS?BKOF(i):BANKS;
+ i=(i%n+n)%n;cur=i;bank=i<NS?BKOF(i):BANKS;if(i==KIT)return;
  if(i<NS)s=SND[i].p;else if(userset[i-NS])s=user[i-NS];else s=SND[0].p;
  for(k=0;k<NP;k++)if(!(k==TEMPO&&(play||rec)))P[k]=s[k];
  trimg=i<NS?TRIM[i]*0.01f:userset[i-NS]?usertrim[i-NS]*0.01f:TRIM[0]*0.01f;
@@ -257,16 +289,16 @@ static void load(i32 i){i32 k,n=nsounds();const u8*s;i32 a=arpon;
 #define NT 7
 static const char*const TN[NT]={"FIRST FLIGHT","F.I.L.E.X.","ABOUT LAST NIGHT","MONSTRO","WE'RE (NOT) GOING HOME","REBOOT & RECREWT","RmR"};static const char*const TS[NT+2]={"OFF","MIX","FLITE","FILEX","LAST","MONST","HOME","REBOOT","RMR"};
 static i32 tn,tlast=-1;static u32 tseed,boots;
-enum{OARC=NP+1,OMUS,OWAIT,OVER};static i32 opt[4]={0,1,2,0};static const i32 OMAX[4]={1,NT+1,10,0};   /* the ship's own settings: arcade mode, the boot song, minutes to wait */
+enum{OARC=NP+1,OMUS,OWAIT,OVER,KFAT};
+#define PGP(i) (cur==KIT&&!page?KFAT+(i):PG[page][i])
+static const char*const KN[4]={"FAT","LONG","EDGE","XCITE"};static i32 opt[4]={0,1,2,0};static const i32 OMAX[4]={1,NT+1,10,0};   /* the ship's own settings: arcade mode, the boot song, minutes to wait */
 static const u8 PG[7][4]={{CUT,LCUT,DMIX,DRV},{CHO,DTIM,DFB,REV},{ATK,DEC,SUS,REL},{LRATE,LCUT,LPIT,FENV},{RES,DET,SUB,NOIS},{MODE,GLI,WAVE,NP},{OARC,OMUS,OWAIT,OVER}};
 static const char*const PL[7][4]={{"FILTER","LFO","ECHO","XCITE"},{"CHORUS","TIME","REPEAT","SPACE"},{"ATTACK","DECAY","SUSTAIN","RELEASE"},{"RATE","WOBBLE","VIBRATO","SWEEP"},{"RESO","DETUNE","SUB","NOISE"},{"VOICE","GLIDE","WAVE","TUNE"},{"ARCADE","SONG","WAIT","VERSION"}};
 static const char*const PN[7]={"HOME","FX","ENVELOPE","LFO","EDIT","GLOBAL","SHIP"};
 static const char*const ARPN[9]={"OFF","UP","DOWN","UP + DOWN","AS PLAYED","CHAOS","GATE","GLYPH","OCTAVES"};
 static i32 pmax(i32 p){return p==MODE?2:p==WAVE?6:p==DTIM?4:127;}
 /* lights and messages the screen shows */
-static u32 msgt,turned[4],uit;static char msg[2][24];static i32 warp;
-static void cpy(char*d,const char*s){i32 i=0;while(s[i]&&i<22){d[i]=s[i];i++;}d[i]=0;}
-static void say(const char*a,const char*b){cpy(msg[0],a);cpy(msg[1],b);msgt=70;}
+static u32 turned[4],uit;static i32 warp;
 static void num(i32 v,char*o){char t[12];i32 n=0,k=0;if(v<0){o[k++]='-';v=-v;}do{t[n++]=(char)('0'+v%10);v/=10;}while(v);while(n)o[k++]=t[--n];o[k]=0;}
 
 enum{E_KEY,E_KNOB,E_BTN,E_LOAD,E_VOL,E_SETP,E_USER};
@@ -277,24 +309,27 @@ static void btn(i32 b){char t[24];i32 i;
  switch(b){
  case BFX:page=page==1?0:1;break;case BENV:page=page==2?0:2;break;case BLFO:page=page==3?0:3;break;case BEDIT:page=page==4?0:4;break;case BGLO:page=page==5?6:page==6?0:5;break;
  case BHOME:page=0;break;
- case BSEL:if(play==2){i32 q=(bank+1)%BANKS;release_all();load(q*PER);song_loop(q);warp=40;break;}release_all();if(play)play=0;{i32 q=(bank+1)%(BANKS+1);load(q==BANKS?NS:q*PER);}warp=40;break;
+ case BSEL:if(play==2){i32 q=((bank<BANKS?bank:lsong)+1)%BANKS;release_all();load(q*PER);song_loop(q);warp=40;break;}release_all();load(cur==KIT?NS:cur>=NS?0:bank==BANKS-1?KIT:(bank+1)*PER);warp=40;break;
  case BARP:arpon=!arpon;if(arpon){i32 k=nh;all_off();nh=k;arpt=1;arpi=0;say("ARP",ARPN[P[ARPM]]);}else{arp_stop();if(latch){nh=0;}else for(i=0;i<nh;i++)v_on(held[i],hvel[i]);say("ARP","OFF");}break;
  case BSEQ:latch=!latch;if(!latch&&!physical)release_all();say("HOLD",latch?"ON":"OFF");break;
- case BSAVE:for(i=0;i<USERS-1&&userset[i];i++);if(cur>=NS)i=cur-NS;{i32 k;for(k=0;k<NP;k++)user[i][k]=P[k];if(!arpon)user[i][ARPM]=0;userset[i]=1;usertrim[i]=(u8)(trimg*100);}cur=NS+i;bank=BANKS;num(i+1,t);say("LOG SAVED",t);break;
- case BREC:if(rec){rec=0;u32 beat=(u32)(SR*60.0f/P[TEMPO]);u32 l=clockn-recstart;looplen=nlev?((l+beat/2)/beat)*beat:0;if(nlev&&looplen<beat)looplen=beat;
+ case BSAVE:if(cur==KIT){say("DRUM KIT","LOOPS, NOT LOGS");break;}for(i=0;i<USERS-1&&userset[i];i++);if(cur>=NS)i=cur-NS;{i32 k;for(k=0;k<NP;k++)user[i][k]=P[k];if(!arpon)user[i][ARPM]=0;userset[i]=1;usertrim[i]=(u8)(trimg*100);}cur=NS+i;bank=BANKS;num(i+1,t);say("LOG SAVED",t);break;
+ case BREC:if(rec==2){rec=0;say("LOOP","LAYER ADDED");}
+  else if(rec){rec=0;u32 beat=BEAT;u32 l=clockn-recstart;if(nlev&&!lmel)beat*=4;looplen=nlev?((l+beat/2)/beat)*beat:0;if(nlev&&looplen<beat)looplen=beat;   /* a beat on the kit is whole bars */
    release_all();if(nlev){play=1;loopt=0;loopi=0;say("LOOP","PLAYING");}else say("LOOP","CLEARED");}
-  else{if(play)loop_stop();rec=1;nlev=0;looplen=0;say("REC","PLAY A NOTE");}break;
+  else if(play==1){rec=2;say("REC","ADD A LAYER");}
+  else{if(play)loop_stop();rec=1;nlev=0;looplen=0;lmel=0;rec0=clockn;say("REC",cur==KIT?"HIT A KEY":"PLAY A NOTE");}break;
  case BPLAY:if(rec){btn(BREC);return;}if(play){loop_stop();say("LOOP","STOPPED");}else if(looplen){release_all();play=1;loopt=0;loopi=0;say("LOOP","PLAYING");}else song_loop(bank<BANKS?bank:lsong);break;
  case BOCD:if(oct>-2){oct--;}num(oct,t);say("OCTAVE",t);break;
  case BOCU:if(oct<2){oct++;}num(oct,t);say("OCTAVE",t);break;}
 }
 static void knob(i32 k,i32 d){char t[24];             /* 0 T, 1 @, 2 R, 3..6 F L € X */
- if(k==0){i32 v=P[TEMPO]+d;if(play==1||rec){say("TEMPO","LOCKED BY LOOP");return;}P[TEMPO]=(u8)(v<50?50:v>200?200:v);num(P[TEMPO],t);say("TEMPO",t);}
- else if(k==1){release_all();lr=lb=0;if(play==1)play=0;{i32 b=cur<NS?bank:BANKS,w=1,n=0,q;q=(sndpos(cur)+(d>0?1:-1)+nsounds())%nsounds();q=sndat(q);warp=18;
+ if(k==0){i32 v=P[TEMPO]+d;if(play==1||(rec&&nlev)){say("TEMPO","LOCKED BY LOOP");return;}P[TEMPO]=(u8)(v<50?50:v>200?200:v);num(P[TEMPO],t);say("TEMPO",t);}
+ else if(k==1){release_all();lr=lb=0;{i32 b=cur<NS?bank:BANKS,w=1,n=0,q;q=(sndpos(cur)+(d>0?1:-1)+nsounds())%nsounds();q=sndat(q);warp=18;
    if((q<NS?BKOF(q):BANKS)!=b){warp=40;}load(q);
-   if(cur<NS){for(q=0;q<NS;q++){i32 i=sndat(q);if(BKOF(i)==bank){n++;if(i==cur)w=n;}}num(w,t);{i32 z=0;while(t[z])z++;cpy(t+z," OF ");num(n,t+z+4);}say(SND[cur].n,t);}else msgt=0;}}
+   if(cur<NS){for(q=0;q<NS;q++){i32 i=sndat(q);if(BKOF(i)==bank){n++;if(i==cur)w=n;}}num(w,t);{i32 z=0;while(t[z])z++;cpy(t+z," OF ");num(n,t+z+4);}say(SND[cur].n,t);}else if(cur==KIT)say("DRUM KIT","ONE DRUM A KEY");else msgt=0;}}
  else if(k==2){i32 v=(P[ARPM]-1+(d>0?1:7))%8;P[ARPM]=(u8)(v+1);if(!arpon)btn(BARP);say("ARP",ARPN[P[ARPM]]);}
- else{i32 i=k-3,p=PG[page][i];turned[i]=40;
+ else{i32 i=k-3,p=PGP(i);turned[i]=40;
+  if(p>=KFAT){i32 v=KP[i]+d*3;KP[i]=(u8)(v<0?0:v>127?127:v);return;}
   if(p==NP){tune+=d;if(tune<-12)tune=-12;if(tune>12)tune=12;return;}
   if(p>NP){i32 o=p-OARC,v=opt[o]+(d>0?1:-1);if(o==3){say("STARFLEX","VERSION " SFVER);return;}opt[o]=v<(o==2)?(o==2):v>OMAX[o]?OMAX[o]:v;if(o==0)say("ARCADE",opt[0]?"ON":"OFF");else if(o==1)say("BOOT SONG",opt[1]>1?TN[opt[1]-2]:opt[1]?"SURPRISE ME":"OFF");return;}
   i32 m=pmax(p),v=P[p]+(m<8?(d>0?1:-1):d*3);P[p]=(u8)(v<0?0:v>m?m:v);
@@ -310,6 +345,8 @@ EXPORT(sf_get) i32 sf_get(i32 w){switch(w){case 0:return cur;case 1:return page;
  if(w>=200&&w<208)return userset[w-200]?usertrim[w-200]:0;
  if(w>=100&&w<132)return ev[w-100].n|ev[w-100].v<<8;return 0;}
 EXPORT(sf_held) i32 sf_held(i32 n){i32 i,g=0;for(i=0;i<NV;i++)if(V[i].gate&&V[i].note==n)g=1;return g;}
+EXPORT(sf_lights) u32 sf_lights(i32 o){u32 m=0;i32 i,k;for(i=0;i<NV+2;i++)if(V[i].gate){i32 n=V[i].note;if(!(play==2&&i==NV-1)){while(n<o)n+=12;while(n>o+26)n-=12;}if(n>=o&&n<=o+26)m|=1u<<(n-o);}
+ for(i=0;i<12;i++)if(padc[i]&&clockn-padc[i]<5000){k=(i+53-o)%12;m|=1u<<(k<0?k+12:k);}return m;}
 EXPORT(sf_user) u8*sf_user(void){return &user[0][0];}
 EXPORT(sf_scope) i16*sf_scope(void){return scope;}
 EXPORT(sf_see) void sf_see(i32 n,i32 v,i32 lv){if(v)note_in(n,v);level=lv*0.001f;}
@@ -389,16 +426,18 @@ static const u8 TC_HOM[13]={0,57,66,16,57,66,32,57,64,48,59,67,255};
 static const u8 TB_REB[64]={39,1,1,1,39,1,1,1,41,1,39,1,1,1,1,1,39,1,1,1,39,1,1,1,41,1,39,1,37,1,39,1,32,1,1,1,44,1,1,1,46,1,44,1,1,1,1,1,32,1,1,1,44,1,1,1,46,1,44,1,42,1,44,1};
 static const u8 TA_REB[64]={1,1,1,1,65,1,66,1,65,1,63,1,1,1,1,1,1,1,1,1,65,1,66,1,65,1,63,1,61,1,63,1,1,1,1,1,68,1,70,1,68,1,66,1,1,1,1,1,1,1,1,1,68,1,70,1,68,1,66,1,65,1,66,1};
 static const u8 TL_REB[64]={1,1,1,1,1,1,1,1,1,1,1,1,1,78,75,78,75,78,75,78,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,82,78,82,78,82,78,82,1,1,1,1,1,1,1,1,1,1,1,1};
-static const u8 TB_RMB[64]={36,1,1,36,1,1,36,1,36,1,1,36,1,36,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};
-static const u8 TA_RMB[64]={60,60,60,60,60,60,60,60,60,60,60,60,60,62,64,65,67,67,67,67,67,67,65,65,65,65,65,65,64,64,64,64,62,62,62,62,62,62,62,62,62,62,62,62,62,62,62,62,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65};
-static const u8 TL_RMB[64]={72,1,1,1,72,1,1,1,72,1,1,1,72,1,1,1,79,1,1,1,79,1,1,1,77,1,1,1,76,1,1,1,74,1,1,1,74,1,1,1,74,1,1,1,74,1,1,1,77,1,1,1,77,1,1,1,77,1,1,1,77,1,1,1};
+static const u8 TB_RMB[72]={1,1,1,1,1,1,1,1,0,38,38,38,0,38,38,38,0,38,38,38,0,38,38,38,0,41,41,41,0,41,41,41,0,41,41,41,0,41,41,41,0,43,43,43,0,36,36,36,0,36,36,36,0,43,43,43,0,43,43,43,0,43,41,41,0,41,41,41,0,40,40,40};
+static const u8 TA_RMB[72]={65,1,65,1,65,1,65,72,72,1,72,1,1,1,72,1,1,1,72,1,1,74,76,77,79,1,79,1,79,1,77,1,1,77,1,1,76,1,76,1,74,1,74,1,1,1,74,1,1,1,74,1,1,1,74,1,77,1,77,1,77,1,76,1,1,76,1,1,74,1,71,1};
+static const u8 TL_RMB[72]={1,1,1,1,1,1,1,1,84,1,84,1,1,1,84,1,1,1,84,1,1,86,88,89,91,1,91,1,91,1,89,1,1,89,1,1,88,1,88,1,86,1,86,1,1,1,86,1,1,1,86,1,1,1,86,1,89,1,89,1,89,1,88,1,1,88,1,1,86,1,83,1};
+static const u8 TD_RMB[72]={2,0,0,1,0,0,2,3,17,0,4,0,3,0,4,0,1,0,4,0,3,0,8,0,1,0,4,0,3,0,4,0,1,0,4,0,3,0,8,0,1,0,4,0,3,0,4,0,1,0,4,0,3,0,8,0,1,0,4,0,3,0,4,0,1,0,4,0,3,0,9,0};
+static const u8 TC_RMB[19]={8,57,60,24,53,60,40,55,62,56,59,62,62,57,60,68,52,59,255};
 static const song_t SONGS[NT-1]={
  {"F.I.L.E.X.",5512,68,36,{46,44,41},{82,66,30},38,0,{120,3,36,40,34,30},{TB_FIL,TA_FIL,TL_FIL},TD_FIL,TC_FIL},
  {"ABOUT LAST NIGHT",5512,64,32,{7,8,14},{75,42,18},35,0,{120,3,34,40,40,22},{TB_ALN,TA_ALN,TL_ALN},TD_ALN,0},
  {"MONSTRO",4725,64,32,{89,88,88},{72,78,48},30,0,{70,2,24,30,40,16},{TB_MON,TA_MON,TL_MON},TD_MON,0},
  {"WE'RE (NOT) GOING HOME",5292,64,32,{2,55,52},{100,110,44},38,0,{125,3,40,44,64,6},{TB_HOM,TA_HOM,TL_HOM},TD_HOM,TC_HOM},
  {"REBOOT & RECREWT",5512,64,32,{44,38,36},{74,63,32},32,4,{120,3,40,44,46,20},{TB_REB,TA_REB,TL_REB},0,0},
- {"RmR",5512,64,32,{79,78,72},{73,52,48},33,4,{120,3,40,44,44,18},{TB_RMB,TA_RMB,TL_RMB},0,0}};
+ {"RmR",5512,72,8,{79,78,72},{73,52,48},33,0,{120,3,40,44,44,18},{TB_RMB,TA_RMB,TL_RMB},TD_RMB,TC_RMB}};
 static u32 bootlen=352800u;static i32 boothit=120;static float bmix[3]={1,1,1};static u8 BL[NP];
 static u32 boott;static i32 bootstep,bturn;static u8 BA[NP],BB[NP],BI[NP];
 static void boot_note(i32 i,i32 n,i32 vel){if(!opt[1])return;voice_t*v=&V[i];if(v->amp<0.002f)v->s1=v->s2=v->s3=v->s4=0;v->note=n;v->tgt=v->inc=mtof((float)n);v->gate=1;v->stage=0;v->fe=1;v->vel=vel/127.0f;v->age=++ages;}
@@ -487,14 +526,15 @@ EXPORT(sf_render) void sf_render(i32 n){
  SYNC();cores2=two=plat_cpu2_on()&&plat_cpu2_run(fx_job,0);
 #endif
  while(at<n){i32 m=n-at<CB?n-at:CB;
-  if(play==2){lphase+=step*m*LOOPS[lsong].mul;lbg=TRIM[LOOPS[lsong].bass]*0.0075f/(trimg>0.1f?trimg:0.1f);cgain=CHL*(lsong==4?FXL:lsong==5?0.45f:1)/(trimg>0.1f?trimg:0.1f);if(lphase>=1){lphase-=1;song_step();}}
-  if(play==1&&looplen){while(loopi<nlev&&lev[loopi].t%looplen<=loopt&&lev[loopi].t<looplen){key(lev[loopi].n,lev[loopi].v,1);loopi++;}
-   loopt+=m;if(loopt>=looplen){loopt-=looplen;loopi=0;i32 lt=latch;latch=0;for(i=nh-1;i>=0;i--)unhold(held[i],1);physical=0;latch=lt;}}
+  if(play==2){lphase+=step*m*LOOPS[lsong].mul;lbg=TRIM[LOOPS[lsong].bass]*(lsong==6?0.0052f:0.0075f)/(trimg>0.1f?trimg:0.1f);cgain=CHL*(lsong==4?FXL:lsong==5?0.45f:lsong==6?0.55f:1)/(trimg>0.1f?trimg:0.1f);if(lphase>=1){lphase-=1;song_step();}}
+  if(play==1&&looplen){while(loopi<nlev&&lev[loopi].t%looplen<=loopt&&lev[loopi].t<looplen){if(lev[loopi].v&128)lev[loopi].v&=127;else key(lev[loopi].n,lev[loopi].v,1);loopi++;}
+   loopt+=m;if(loopt>=looplen){loopt-=looplen;loopi=0;if(lmel){i32 lt=latch;latch=0;for(i=nh-1;i>=0;i--)unhold(held[i],1);physical=0;latch=lt;}}}
+  if(rec==1&&cur==KIT){u32 b=BEAT,g=clockn-rec0;if(g%b<(u32)m){dre=(g/b)%4?0.16f:0.32f;drp=0;kedge=1;}}      /* a quiet click to play the first take to */
   if(arpon&&nh){arpt+=step*m;if(arpt>=1){arpt-=1;arp_step();arpgate=1;}else if(arpgate&&arpt>0.55f){arp_stop();arpgate=0;}}
   lfo+=0.05f*exp2_(P[LRATE]/127.0f*8.6f)*m/SR;if(lfo>=1)lfo-=1;
   float*mb=outb[0]+at;
   for(s=0;s<m;s++)mb[s]=0;if(bootplay){boot_seq(m);}if(bootplay){vgain=bmix[0];voices(mb,m,BB,0,1);vgain=1;voices(mb,m,BI,1,2);vgain=bmix[1];voices(mb,m,BA,2,tn?4:NV);if(tn){vgain=bmix[2];voices(mb,m,BL,4,NV);}vgain=cgain;voices(mb,m,CP,NV,NV+2);vgain=1;}else if(play==2){voices(mb,m,P,0,NV-1);vgain=lbg;voices(mb,m,LBP,NV-1,NV);if(LOOPS[lsong].c){vgain=cgain;voices(mb,m,CP,NV,NV+2);}vgain=1;}else voices(mb,m,P,0,NV);clockn+=m;
-  {float du=1,q=(vol/127.0f)*(vol/127.0f)*2.0f,*o1=outb[1]+at;fxa[at/CB]=1;for(s=0;s<m;s++){float d=0;du=1;if(bootplay||play==2||dke>0.001f||dce>0.001f){d=drums();du=1-0.5f*(dke>1?1:dke)*dgain;}if(!s)fxa[at/CB]=du;dvs+=(q-dvs)*0.002f;o1[s]=d*dvs*0.52f;}fxb[at/CB]=du;}
+  {float du=1,q=(vol/127.0f)*(vol/127.0f)*2.0f,*o1=outb[1]+at;fxa[at/CB]=1;for(s=0;s<m;s++){float d=0;du=1;{d=drums();du=1-0.5f*(dke>1?1:dke)*(dgain>1.1f?1.1f:dgain);}if(!s)fxa[at/CB]=du;dvs+=(q-dvs)*0.002f;o1[s]=d*dvs*0.52f;}fxb[at/CB]=du;}
   fxt[at/CB]=trimg;if(two){SYNC();fxready=at/CB+1;SYNC();}else fx_step(at/CB);
   at+=m;}
 #ifdef SF_CORE2
@@ -724,7 +764,8 @@ static void scene(void){
  switch(b){
  case 0:disc(188,66,26,RGB(216,163,79),RGB(30,14,50),110);for(i=-46;i<=46;i++){float a=i/46.0f;i32 yy=(i32)(66-i*0.28f+7*(1-a*a));if(absf(a)>0.45f||1){glow(188+i,yy,PINK,200);glow(188+i,yy+2,VANI,110);}}break;
  case 1:sh=4;{i32 gl=(i32)(flare*30);static u8 hz[W];if(!hz[0])for(x=0;x<W;x++){i32 dx=x-120;hz[x]=(u8)((160-isq(160*160-dx*dx))/3);}{u32 gc=cx(flare>0.7f?VANI:ORNG);for(x=0;x<W;x++){i32 h=hz[x],y0=111-gl+h,st=(12+gl/3)*18/(18+gl);u16*p=&fb[y0*W+x];
-   for(y=y0;y<=125+h;y++,p+=W)*p=sadd(*p,scx(gc,(y-110+gl-h)*st));for(;y<=128+h&&y<178;y++,p+=W)*p=addc(*p,VANI,230);}for(y=129;y<178;y++){i32 k=0;u16 c=mixc(RGB(16,8,30),RGB(70,24,60),(y-128)*3),*p=fb+y*W;while(k<120&&129+hz[120+k]<=y)k++;for(x=120-k;x<120+k;x++)p[x]=c;}}}sunrise(en);break;
+   for(y=y0;y<=125+h;y++,p+=W)*p=sadd(*p,scx(gc,(y-110+gl-h)*st));}sunrise(en);
+  for(x=0;x<W;x++){i32 h=hz[x];for(y=126+h;y<=128+h&&y<178;y++)fb[y*W+x]=addc(fb[y*W+x],VANI,230);}for(y=129;y<178;y++){i32 k=0;u16 c=mixc(RGB(16,8,30),RGB(70,24,60),(y-128)*3),*p=fb+y*W;while(k<120&&129+hz[120+k]<=y)k++;for(x=120-k;x<120+k;x++)p[x]=c;}}}break;
  case 2:{sh=2;blob(120,68,(i32)(62+en*16),RGB(230,20,8),230);blob(120,68,26,RGB(255,90,30),150);for(i=0;i<13;i++){float a=i/13.0f+sin1(t*0.02f+i*0.37f)*0.05f,r0=20,px=120+r0*sin1(a),py=68-r0*sin1(a+0.25f);i32 q;for(q=2;q<58;q+=2){float qq=q*0.25f,r=r0+qq*5.2f,aa=a+0.035f*sin1(t*0.05f+qq*0.09f+i*0.21f)*qq*0.32f;float X=120+r*sin1(aa),Y=68-r*sin1(aa+0.25f);i32 w=(i32)((15-qq)*0.42f)+1,u,v;(void)px;for(v=-w;v<=w;v++)for(u=-w;u<=w;u++)if(u*u+v*v<=w*w+1){i32 X1=(i32)X+u,Y1=(i32)Y+v;if((u32)X1<W&&(u32)Y1<176)fb[Y1*W+X1]=mixc(fb[Y1*W+X1],RGB(12,5,12),184);}px=X;py=Y;}}}break;
  case 3:sh=3;for(x=0;x<W;x++){i32 h=(i32)(150+7*sin1(x*0.006f+0.1f)+4*sin1(x*0.017f));for(y=h;y<178;y++)fb[y*W+x]=mixc(RGB(20,60,44),RGB(8,14,22),(y-h)*9>256?256:(y-h)*9);glow(x,h,SLIME,90);}
   for(i=0;i<11;i++){i32 X=8+i*22+(i*7%9),H=18+(i*13%26);float sw=sin1(t*0.12f+i*0.13f)*(3+en*7);i32 base=(i32)(152+7*sin1(X*0.006f+0.1f));line((float)X,(float)base,X+sw,(float)(base-H),i%3?RGB(60,160,80):PURP,220);blob((i32)(X+sw),base-H,(i32)(4+en*6+(i%3)),i%2?SLIME:PINK,230);}break;
@@ -748,7 +789,7 @@ static void scene(void){
  if(sh==2)ship_monstro(t,en);else if(sh==3)ship_reboot(t);else if(sh==4)ship_flight(t,en);else if(sh==5)ship_filex(t,en);else if(sh==6)ship_home(t,en);else if(sh==7)star_birth(t,en);else if(sh==8)next_time(t,en);else if(sh){shipx=120+34*sin1(t*0.045f)+8*sin1(t*0.13f);shipy=106+6*sin1(t*0.08f)-en*8;ship(shipx,shipy,1,0.26f*sin1(t*0.045f+0.25f),0.25f+en+(warp?1:0));}
 }
 static void valtext(i32 p,char*o){static const char*const M[3]={"POLY","MONO","UNISON"};static const char*const WV[7]={"SAW","PULSE","TRI","SUPER","FM","ORGAN","CHOIR"};static const char*const DTX[5]={"1/16","1/8T","1/8","1/8.","1/4"};
- if(p==OVER){cpy(o,SFVER);return;}if(p==OWAIT){num(opt[2],o);i32 z=0;while(o[z])z++;cpy(o+z,"M");return;}if(p>NP){cpy(o,p==OMUS?TS[opt[1]]:opt[0]?"ON":"OFF");return;}if(p==NP){num(tune,o);return;}if(p==MODE)cpy(o,M[P[p]]);else if(p==WAVE)cpy(o,WV[P[p]]);else if(p==DTIM)cpy(o,DTX[P[p]]);else num(P[p]*100/127,o);}
+ if(p>=KFAT){num(KP[p-KFAT]*100/127,o);return;}if(p==OVER){cpy(o,SFVER);return;}if(p==OWAIT){num(opt[2],o);i32 z=0;while(o[z])z++;cpy(o+z,"M");return;}if(p>NP){cpy(o,p==OMUS?TS[opt[1]]:opt[0]?"ON":"OFF");return;}if(p==NP){num(tune,o);return;}if(p==MODE)cpy(o,M[P[p]]);else if(p==WAVE)cpy(o,WV[P[p]]);else if(p==DTIM)cpy(o,DTX[P[p]]);else num(P[p]*100/127,o);}
 /* The boot-up: the name in fat pixels, a letter at a time. On the song's big moment it glitches into the real logo. */
 static i32 big2(i32 x,i32 y,const char*s,u16 c){while(*s){u32 g=uch(&s);const font_t*f=&F_BIG;i32 w=f->a[g]+2,i,j,k=0;const u8*d=f->d+f->o[g];for(j=0;j<f->h;j++)for(i=0;i<w;i++,k++){i32 a=k&1?d[k>>1]&15:d[k>>1]>>4;if(a>6)rect(x+i*2,y+j*2,2,2,c);}x+=f->a[g]*2;}return x;}
 static void centered(i32 y,const char*t,u16 c){text(120-tw(&F_SM,t)/2,y,&F_SM,t,c);}
@@ -764,11 +805,11 @@ static void logo(i32 ox,i32 oy,i32 mode){i32 x,y,X=(W-LOGO_W)/2+ox;for(y=0;y<LOG
 static void boot(void){
  i32 f=(i32)fr,h=boothit,d=f-h,x,y,i;sky(f);
  if(d<0){i32 per=h/16;                                    /* the name is there from the start-up picture; the letters keep the beat */
-  pixelname(8,(f/per)&1?-1:(f/per/2)%8);centered(176,"WHERE FREQUENCY MEETS CHAOS",VANI);centered(214,opt[1]?TN[tn]:"WAKING UP",SLIME);
+  pixelname(8,(f/per)&1?-1:(f/per/2)%8);centered(176,"WHERE FREQUENCY MEETS CHAOS",VANI);centered(214,"v " SFVER,SLIME);
   if(d>-12)tear(3+(12+d)*2,f);else if(d>-34&&d<-31)tear(5,f);}
  else{i32 g=d<3?9:d<10?(i32)((u32)(f*7919)>>3&7)-3:(d>40&&d%52<3)?3:0,oy=34;
   if(g){logo(g,oy,1);logo(-g,oy,2);}logo(0,oy,0);if(d<10)tear(14-d,f);
-  if(d>14)centered(194,"WHERE FREQUENCY MEETS CHAOS",VANI);if(d>14&&opt[1])centered(214,TN[tn],SLIME);
+  if(d>14)centered(194,"WHERE FREQUENCY MEETS CHAOS",VANI);if(d>14)centered(214,"v " SFVER,SLIME);
   if(d<5){i32 a=(5-d)*44;for(i=0;i<W*W;i++)fb[i]=addc(fb[i],WHITE,a);}}
  if(f>BOOT-14){i32 k=f-(BOOT-14),bs=2+k*2;for(y=0;y<W;y++)for(x=0;x<W;x++)fb[y*W+x]=addc(fb[(y/bs)*bs*W+(x/bs)*bs],WHITE,k*17);}
 }
@@ -783,17 +824,17 @@ EXPORT(sf_draw) void sf_draw(void){
  rect(0,178,W,62,RGB(14,8,17));rect(0,178,W,1,ORNG);
  /* the signal: what you hear, across the window's sill */
  {i32 py=0;u16 c=MOOD[bank].hot==SILV?WHITE:SLIME;for(x=0;x<W;x++){i32 v=178-(scope[x]*22>>15);v=v<150?150:v>205?205:v;if(x){i32 a=v<py?v:py,b=v<py?py:v;for(y=a;y<=b;y++)glow(x,y,c,220);glow(x,a-1,c,90);glow(x,b+1,c,90);}py=v;}}
- for(i=0;i<4;i++){static const char*const LT[4]={"F","L","€","X"};i32 X=i*60,p=PG[page][i];static const u16 FLEX[4]={PINK,SILV,SLIME,ORNG};u16 hc=FLEX[i];i32 on=turned[i]>0;if(on)turned[i]--;
-  rect(X+3,186,54,52,mixc(RGB(14,8,17),RGB(40,24,46),on?230:120));text(X+7,185,&F_BIG,LT[i],hc);{i32 lx=text(X+7,212,&F_SM,PL[page][i],on?WHITE:SILV);(void)lx;}if(!page){static const char*const HID[4]={"FI","L","E","X"};text(X+7,212,&F_SM,HID[i],hc);text(X+7,212,&F_SM,HID[i],hc);}
+ for(i=0;i<4;i++){static const char*const LT[4]={"F","L","€","X"};i32 X=i*60,p=PGP(i);static const u16 FLEX[4]={PINK,SILV,SLIME,ORNG};u16 hc=FLEX[i];i32 on=turned[i]>0;if(on)turned[i]--;
+  rect(X+3,186,54,52,mixc(RGB(14,8,17),RGB(40,24,46),on?230:120));text(X+7,185,&F_BIG,LT[i],hc);{i32 lx=text(X+7,212,&F_SM,p>=KFAT?KN[i]:PL[page][i],on?WHITE:SILV);(void)lx;}if(!page&&p<KFAT){static const char*const HID[4]={"FI","L","E","X"};text(X+7,212,&F_SM,HID[i],hc);text(X+7,212,&F_SM,HID[i],hc);}
   valtext(p,t);{i32 w=tw(&F_SM,t);text(X+53-w,192,&F_SM,t,WHITE);}
-  {i32 mx=p==OVER?1:p>NP?OMAX[p-OARC]:p==NP?24:pmax(p),v=p==OVER?1:p>NP?opt[p-OARC]:p==NP?tune+12:P[p];rect(X+7,229,46,4,RGB(50,36,56));rect(X+7,229,46*v/mx,4,hc);}}
+  {i32 mx=p>=KFAT?127:p==OVER?1:p>NP?OMAX[p-OARC]:p==NP?24:pmax(p),v=p>=KFAT?KP[p-KFAT]:p==OVER?1:p>NP?opt[p-OARC]:p==NP?tune+12:P[p];rect(X+7,229,46,4,RGB(50,36,56));rect(X+7,229,46*v/mx,4,hc);}}
  /* the top: where we are */
- shade(0,0,W,15,VOIDB,170);{char c[24];const char*n=cur<NS?SND[cur].n:"USER LOG";text(5,1,&F_SM,BANKN[bank],MOOD[bank].hot==RGB(255,40,20)?RGB(255,110,80):MOOD[bank].hot);
+ shade(0,0,W,15,VOIDB,170);{char c[24];const char*n=cur<NS?SND[cur].n:"DRUM KIT";text(5,1,&F_SM,cur==KIT?"ST@R•FL€X":BANKN[bank],MOOD[bank].hot==RGB(255,40,20)?RGB(255,110,80):MOOD[bank].hot);
   x=W-5;num(P[TEMPO],t);x-=tw(&F_SM,t);text(x,1,&F_SM,t,SILV);
   if(rec){x-=10;if((fr>>3)&1)blob(x+3,7,5,RGB(255,0,0),256);}else if(play){x-=11;tri((float)x,3,(float)x,11,(float)x+7,7,SLIME);}
   if(arpon){x-=28;text(x,1,&F_SM,"ARP",SLIME);}if(latch){x-=36;text(x,1,&F_SM,"HOLD",VANI);}
   if(msgt){msgt--;shade(0,18,W,38,VOIDB,150);title(120,16,msg[0]);text(120-tw(&F_MD,msg[1])/2,40,&F_MD,msg[1],SLIME);}
-  else{if(cur>=NS){cpy(c,"LOG ");num(cur-NS+1,c+4);n=c;if(!userset[cur-NS])n="EMPTY LOG";}title(120,18,n);if(page==5&&cpu>=0){char q[24];if(cores2)cpy(q,"2 CPU ");else cpy(q,"CPU ");num(cpu,q+(cores2?6:4));{i32 z=0;while(q[z])z++;q[z++]=' ';q[z++]=' ';q[z++]='V';num(vcap,q+z);while(q[z])z++;q[z++]=' ';q[z++]=' ';num(sffps,q+z);while(q[z])z++;cpy(q+z," FPS");}{i32 w2=tw(&F_SM,q)/2+5;rect(120-w2,44,w2*2,17,RGB(10,4,20));}text(120-tw(&F_SM,q)/2,46,&F_SM,q,VANI);}
+  else{if(cur>=NS&&cur!=KIT){cpy(c,"LOG ");num(cur-NS+1,c+4);n=c;if(!userset[cur-NS])n="EMPTY LOG";}title(120,18,n);if(page==5&&cpu>=0){char q[24];if(cores2)cpy(q,"2 CPU ");else cpy(q,"CPU ");num(cpu,q+(cores2?6:4));{i32 z=0;while(q[z])z++;q[z++]=' ';q[z++]=' ';q[z++]='V';num(vcap,q+z);while(q[z])z++;q[z++]=' ';q[z++]=' ';num(sffps,q+z);while(q[z])z++;cpy(q+z," FPS");}{i32 w2=tw(&F_SM,q)/2+5;rect(120-w2,44,w2*2,17,RGB(10,4,20));}text(120-tw(&F_SM,q)/2,46,&F_SM,q,VANI);}
    else if(page){text(120-tw(&F_SM,PN[page])/2,46,&F_SM,PN[page],VANI);}}}
 }
 EXPORT(sf_skipboot) void sf_skipboot(i32 f){fr=(u32)f;}
@@ -817,5 +858,5 @@ EXPORT(sf_bootsync) void sf_bootsync(i32 f){if(hush||f<0)return;if((i32)fr>=BOOT
 EXPORT(sf_opts) i32 sf_opts(void){return opt[0]|(opt[1]?2:0)|opt[2]<<2|(opt[1]>1?opt[1]-1:0)<<6|(tlast+1)<<9|(i32)(boots<<12);}
 EXPORT(sf_setopts) void sf_setopts(i32 v){opt[0]=v&1;opt[1]=v>>1&1;if(opt[1]&&(v>>6&7)<=NT)opt[1]+=v>>6&7;tlast=(v>>9&7)-1;if(tlast>=NT)tlast=-1;boots=(u32)v>>12&0xffff;opt[2]=v>>2&15;if(opt[2]<1||opt[2]>10)opt[2]=2;}
 /* the first thing on the screen, while the synth wakes: the picture the boot-up starts from */
-EXPORT(sf_splash) void sf_splash(void){sky(0);pixelname(8,-1);centered(176,"WHERE FREQUENCY MEETS CHAOS",VANI);centered(214,"WAKING UP  v" SFVER,SLIME);}
+EXPORT(sf_splash) void sf_splash(void){sky(0);pixelname(8,-1);centered(176,"WHERE FREQUENCY MEETS CHAOS",VANI);centered(214,"v " SFVER,SLIME);}
 EXPORT(sf_init) void sf_init(void){load(0);dsm=10000;arpt=1;}

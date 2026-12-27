@@ -65,7 +65,7 @@ static void midi_in(void)
             sf_event(SF_KEY, (int)d1, (int)d2);
         else if (st == 0x80u)
             sf_event(SF_KEY, (int)d1, 0);
-        else if (st == 0xC0u && d1 < 98u)
+        else if (st == 0xC0u && d1 < 99u)
             sf_event(SF_LOAD, (int)d1, 0);
     }
 }
@@ -159,9 +159,7 @@ static void input(void)
         if (sf_get(3)) lit |= 1u << B_SEQ;
         if (sf_get(4)) lit |= 1u << B_PLAY;
         if (sf_get(5)) lit |= 1u << B_REC;
-        for (k = 0; k < NKEYS; k++)
-            if (sf_held(o + (int)k))
-                lk |= 1u << k;
+        lk |= sf_lights(o);             /* a note above or below the keys lights the same note on them */
         plat_glow(1);
         plat_leds(lit, lk);
     }

@@ -22,6 +22,7 @@ void sf_skipboot(int f);
 void sf_boot(void);                     /* the boot-up, picture and music, from the next sf_draw */
 void sf_bootnow(void);
 int sf_bootpos(void);
+unsigned int sf_lights(int lowest);     /* which of the 27 keys are sounding */
 void sf_seed(unsigned int v);           /* noise, to pick the song with */
 int sf_song(void);
 void sf_setsong(int n);
