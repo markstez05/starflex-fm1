@@ -157,6 +157,7 @@ static void input(void)
         uint32_t lk = keys;
         int o = 53 + 12 * sf_get(6);
         lit = btn | 1u << PG[sf_get(1) % 7];
+        if (sf_loop(18)) lit |= 1u << B_EDIT;
         if (sf_get(2)) lit |= 1u << B_ARP;
         if (sf_get(3)) lit |= 1u << B_SEQ;
         if (sf_get(4)) lit |= 1u << B_PLAY;

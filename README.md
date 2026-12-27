@@ -34,6 +34,7 @@ If the FM-1 waits at UPDATING 0%, unplug the USB cable, try another port on the 
 | HOME | Back to the first page. From there, to the loop page |
 | SEQ | Hold |
 | SAVE | Keep a sound in one of eight logs. On the loop page, keep the loop |
+| EDIT, on the loop page | Change the voice of the layer you touched last. PRESETS goes through them |
 | FX, ENV, LFO, EDIT, GLO | Four new jobs for the four knobs. GLO twice opens the ship's settings |
 
 There are a few things we're not telling you about.

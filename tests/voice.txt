@@ -1,0 +1,21 @@
+wait 9500
+tap HOME
+wait 100
+turn SELECT 7
+wait 600
+expect loop 7
+tap PLAY
+turn K4 1
+wait 60
+tap EDIT
+wait 60
+expect page 7
+turn PRESET 3
+wait 60
+shot voice.png
+expect loop 16
+expect play 1
+tap EDIT
+tap SAVE
+wait 500
+expect loop 8
