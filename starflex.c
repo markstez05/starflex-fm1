@@ -30,7 +30,7 @@ enum{POLY,MONO,UNI};
 typedef struct{const char*n;u8 p[NP];}snd_t;
 #define BANKS 8
 #define PER 10
-#define SFVER "1.4.0"
+#define SFVER "1.4.1"
 #define CHM 0.350f
 #define CHB 40                               /* choir and drum levels: boot songs, then loops */
 #define DGB 1.150f
@@ -371,15 +371,16 @@ static void demo_load(i32 b){i32 k,i,n=LOOPS[b].n,u=TPQ/4/LOOPS[b].mul,was=play;
   if((c=LOOPS[b].c))for(;*c!=255;c+=3)if(c[0]==k&&c[1]>1){i32 e=c[3]==255?n:c[3];lev_put(3,t,c[1],104,(e-k)*u-2);lev_put(3,t,c[2],104,(e-k)*u-2);}}
  looplen=n*u;ltick=loopi=0;lfr=0;}
 /* the layer's notes stay; its voice is the next one along (logs with something in them too, never the kit) */
+static void hands(i32 q){i32 t=P[TEMPO];release_all();load(q);P[TEMPO]=(u8)t;}
 static void lay_voice(i32 q){char t[24];i32 i,n=0,w=1,l=lsel;const u8*p=q<NS?SND[q].p:user[q-NS];LY[l].snd=(i16)q;LY[l].g=(q<NS?TRIM[q]:usertrim[q-NS])*0.01f;for(i=0;i<NP;i++)LY[l].p[i]=p[i];
- for(i=1;i<NV+2;i++)if(vown[i]==l+1)V[i].gate=0;touched(1);
+ for(i=1;i<NV+2;i++)if(vown[i]==l+1)V[i].gate=0;touched(1);hands(q);
  if(q<NS){for(i=0;i<NS;i++)if(BKOF(sndat(i))==BKOF(q)){n++;if(sndat(i)==q)w=n;}cpy(t,LN[l]);i=0;while(t[i])i++;cpy(t+i,"  ");num(w,t+i+2);while(t[i])i++;cpy(t+i," OF ");num(n,t+i+4);say(SND[q].n,t);}
  else{cpy(t,"LOG ");num(q-NS+1,t+4);say(t,LN[l]);}}
 static void btn(i32 b){char t[24];i32 i;
  switch(b){
- case BFX:page=page==1?0:1;break;case BENV:page=page==2?0:2;break;case BLFO:page=page==3?0:3;break;case BEDIT:if(page==7){if(ledit){ledit=0;say(LN[lsel],"KEPT");break;}if(rec){say("REC","FINISH IT FIRST");break;}
+ case BFX:page=page==1?0:1;break;case BENV:page=page==2?0:2;break;case BLFO:page=page==3?0:3;break;case BEDIT:if(page==7){if(ledit){ledit=0;cpy(t,"KEPT ON ");cpy(t+8,LN[lsel]);if(LY[lsel].snd<NS)say(SND[LY[lsel].snd].n,t);else say(LN[lsel],"KEPT");break;}if(rec){say("REC","FINISH IT FIRST");break;}
    if(!LY[lsel].on)for(i=0;i<4;i++)if(LY[i].on)lsel=i;if(!LY[lsel].on){say("NEW LOOP","PRESS REC");break;}
-   if(LY[lsel].kit){say(LN[lsel],"DRUMS STAY DRUMS");break;}ledit=1;say(LN[lsel],"TURN @: ITS VOICE");break;}page=page==4?0:4;break;case BGLO:page=page==5?6:page==6?0:5;break;
+   if(LY[lsel].kit){say(LN[lsel],"DRUMS STAY DRUMS");break;}ledit=1;hands(LY[lsel].snd);say(LN[lsel],"TURN @: ITS VOICE");break;}page=page==4?0:4;break;case BGLO:page=page==5?6:page==6?0:5;break;
  case BHOME:ledit=0;if(page){page=0;break;}page=7;
   if(play==2){i32 q=lsong,k=(lstep+LOOPS[q].n-1)%LOOPS[q].n,u=TPQ/4/LOOPS[q].mul;release_all();play=0;demo_load(q);ltick=k*u+(i32)(lphase*u);for(loopi=0;loopi<nlev&&lev[loopi].t<=ltick;loopi++);play=1;say("DEMO",BANKN[q]);}   /* the song goes on, in layers */
   else if(!looplen&&!rec){demo_load(bank<BANKS?bank:0);say("DEMO","PRESS PLAY");}break;
