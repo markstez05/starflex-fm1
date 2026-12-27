@@ -8,7 +8,7 @@
 void app_splash(void);
 #define APP_BLOCK 256u
 #define APP_TOUCH
-#define APP_CANVAS_PX (240u * 15u)      /* the synth keeps its own screen; this is for the platform's messages */
+#define APP_CANVAS_PX (120u * 15u)      /* the synth keeps its own screen; this is for the platform's messages */
 enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_NOBJ };
 #define APP_STORE_MAP {0xFC000u, 0xDC000u}
 void app_init(void);

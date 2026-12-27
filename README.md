@@ -7,7 +7,7 @@ A synth firmware built around the album [ST@R•FL€X](https://open.spotify.com
 - 90 sounds in eight banks, one for each track, including a choir and a solo opera voice
 - Six voices, seven kinds of oscillator, filter, LFO, drive, chorus, echo, reverb, arp and a note looper
 - A drum kit: one drum a key, with FAT, LONG, EDGE and XCITE on the four knobs
-- Record a loop, then press REC while it plays to add a layer. Change sound and it keeps going
+- A loop with four layers, each with its own sound and level, on a page of its own. Quantize can be changed afterwards
 - Press PLAY for a loop from the track you're on, and play over it
 - A different song starts it up each time
 - Every track has its own scene, and your notes drive it
@@ -26,10 +26,11 @@ If the FM-1 waits at UPDATING 0%, unplug the USB cable, try another port on the 
 | MASTER | Level |
 | SELECT | Tempo |
 | PRESETS | Sound. It runs through every track's voices and leaves the song playing |
-| ALGORITHM | Arp pattern |
+| ALGORITHM | Arp pattern. On the loop page, quantize |
 | KNOB 1–4 | Filter, LFO, Echo, Xcite |
 | SEL | Next track, and its song. After RmR comes the drum kit |
-| PLAY / REC | Loop. REC while it plays adds a layer. To clear it, stop it and press REC twice |
+| PLAY / REC | Loop. REC while it plays adds a layer, up to four. REC twice without playing takes the newest layer off |
+| HOME | Back to the first page. With a loop running, it goes between that and the loop page |
 | SEQ | Hold |
 | SAVE | Keep a sound in one of eight logs |
 | FX, ENV, LFO, EDIT, GLO | Four new jobs for the four knobs. GLO twice opens the ship's settings |

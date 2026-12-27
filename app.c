@@ -215,9 +215,9 @@ static void picture(void)
     sf_draw();
     sfx_show();
     if (say_until && now < say_until) {
-        cv_begin(240, 15, C_BLACK);
+        cv_begin(120, 15, C_BLACK);
         cv_text(cv_text(8, 1, &FONT_XS, say_a, C_WHITE) + 8, 1, &FONT_XS, say_b, C_HI);
-        cv_blit(0, 60);
+        cv_blit(60, 60);
     }
 }
 
@@ -238,6 +238,8 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "tempo")) *got = sf_get(10);
     else if (!strcmp(what, "boot")) *got = sf_bootpos() >= 0;
     else if (!strcmp(what, "opts")) *got = sf_opts() & 511;
+    else if (!strcmp(what, "rec")) *got = sf_get(5);
+    else if (!strcmp(what, "layers")) *got = (sf_loop(4) != 0) + (sf_loop(5) != 0) + (sf_loop(6) != 0) + (sf_loop(7) != 0);
     else if (!strcmp(what, "song")) *got = sf_song();
     else if (!strcmp(what, "saved")) *got = sf_get(200) != 0;
     else return 0;
