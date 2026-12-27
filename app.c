@@ -36,6 +36,8 @@ void app_init(void)
         if (n == (int)sizeof sfx_set)
             sf_setopts((int)sfx_set.opts);
     }
+    for (i = 0; i < 8u; i++)
+        sf_used((int)i, plat_store_size(OBJ_LOOP + i) > 0);
     sfx_opts = sfx_set.opts = (uint32_t)sf_opts();
     sf_seed(plat_ticks24());            /* a different song each time: the clock, a dial and the count of start-ups */
     sf_seed(plat_master() * 4099u + 1u);
@@ -138,7 +140,7 @@ static void input(void)
     for (k = 0; k < NB; k++)            /* plat.h's button order is the synth's */
         if ((btn >> k & 1u) && !(sfx_btn >> k & 1u)) {
             ev(SF_BTN, (int)k, 0);
-            if (k == B_SAVE)
+            if (k == B_SAVE && sf_get(1) != 7)  /* on the loop page SAVE keeps the loop */
                 sfx_save();
         }
     for (k = 0; k < NE; k++) {
@@ -185,6 +187,35 @@ void app_splash(void)                   /* before app_init: only the screen is u
     sfx_show();
 }
 
+/* the loops: read and written here, between two pictures, with the picture that is drawn next as the room to do it in */
+static void loops(void)
+{
+    uint8_t *b = (uint8_t *)(void *)sf_fb();
+    uint32_t s;
+    int job, slot, n;
+    s = plat_lock();
+    job = sf_job();
+    n = (job & 15) == 1 ? sf_pack(b) : 0;
+    plat_unlock(s);
+    slot = job >> 4;
+    if ((job & 15) == 1) {
+        n = plat_store_save(OBJ_LOOP + (uint32_t)slot, b, (uint32_t)n);
+        s = plat_lock();
+        sf_kept(slot, n == 0);
+        plat_unlock(s);
+    } else if ((job & 15) == 2) {
+        n = plat_store_load(OBJ_LOOP + (uint32_t)slot, b, PLAT_STORE_MAX);
+        s = plat_lock();
+        sf_unpack(b, n);
+        plat_unlock(s);
+    } else if ((job & 15) == 3) {
+        plat_store_save(OBJ_LOOP + (uint32_t)slot, b, 0);
+        s = plat_lock();
+        sf_gone(slot);
+        plat_unlock(s);
+    }
+}
+
 static void picture(void)
 {
     static uint32_t next;
@@ -196,6 +227,7 @@ static void picture(void)
         sfx_opts_at = now;
     } else if (sfx_opts != sfx_set.opts && now - sfx_opts_at > 1500u && sf_bootpos() < 0 && !sf_get(9))
         sfx_save();
+    loops();
     next = now - next < 33u ? next + 33u : now + 33u;                   /* 30 pictures a second at most, as it was drawn for */
     {
         static uint32_t cpu_at;
@@ -238,6 +270,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "tempo")) *got = sf_get(10);
     else if (!strcmp(what, "boot")) *got = sf_bootpos() >= 0;
     else if (!strcmp(what, "opts")) *got = sf_opts() & 511;
+    else if (!strcmp(what, "loop")) *got = sf_loop(3);
     else if (!strcmp(what, "rec")) *got = sf_get(5);
     else if (!strcmp(what, "layers")) *got = (sf_loop(4) != 0) + (sf_loop(5) != 0) + (sf_loop(6) != 0) + (sf_loop(7) != 0);
     else if (!strcmp(what, "song")) *got = sf_song();

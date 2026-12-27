@@ -30,7 +30,7 @@ enum{POLY,MONO,UNI};
 typedef struct{const char*n;u8 p[NP];}snd_t;
 #define BANKS 8
 #define PER 10
-#define SFVER "1.2.0"
+#define SFVER "1.3.0"
 #define CHM 0.350f
 #define CHB 40                               /* choir and drum levels: boot songs, then loops */
 #define DGB 1.150f
@@ -174,6 +174,12 @@ typedef struct{u16 t,raw,len;u8 n,v;}lev_t;static lev_t lev[LMAX];static i32 nle
 static struct{u8 p[NP],on,vol,kit,seq;i16 snd;float g,lf;}LY[4];static u8 lseq,vown[NV+2];static i32 vleft[NV+2];   /* vown: which layer a voice is lent to (0: your hands) */
 static const u8 QT[6]={1,24,48,64,96,192};static const char*const QN[6]={"OFF","1/32","1/16","1/8 T","1/8","1/4"};static i32 qi=2,qd;
 static const char*const LN[4]={"LAYER F","LAYER L","LAYER €","LAYER X"};
+/* Which loop is open: 0-7 a song's demo, 8-15 one of yours, LNEW one that is not kept yet. The flash is app.c's: it asks sf_job
+ * what there is to do (1 keep, 2 open, 3 erase) and calls back. lwant is the one to open next, once the knob rests. */
+#define LNEW 16
+static i32 lcur=LNEW,lwant=-1,lsave,lerase=-1,lrest,lwarn;static u8 ldirty,lused;
+static void touched(i32 own){if(own&&lcur<8)lcur=LNEW;if(lcur>=8)ldirty=1;}
+static void demo_load(i32 b);static void lay_wipe(void);
 static void lev_add(i32 n,i32 v);static void rec_off(i32 n);static void close_open(void);static i32 lay_next(void);
 static float trimg=1;static float level;                         /* the output's level, for the lights and the screen */
 #define SCN 240
@@ -264,7 +270,7 @@ static void lev_add(i32 n,i32 v){i32 t,q,j,wait=0,k=cur==KIT;
  if(nlev>=LMAX){say("LOOP","NO ROOM LEFT");return;}
  t=now_t();q=quant(t);if(rec==2){wait=q>t;if(q>=looplen)q=0;}
  for(j=nlev;j>0&&lev[j-1].t>q;j--)lev[j]=lev[j-1];
- lev[j].t=(u16)q;lev[j].raw=(u16)t;lev[j].len=(u16)(llay<<14|(k?1:0));lev[j].n=(u8)n;lev[j].v=(u8)((v>127?127:v)|(wait?128:0));nlev++;if(rec==2&&q<=ltick)loopi++;}
+ lev[j].t=(u16)q;lev[j].raw=(u16)t;lev[j].len=(u16)(llay<<14|(k?1:0));lev[j].n=(u8)n;lev[j].v=(u8)((v>127?127:v)|(wait?128:0));nlev++;if(rec==2&&q<=ltick)loopi++;touched(1);}
 static void lev_len(lev_t*e){i32 l=now_t()-e->raw;if(l<0)l+=looplen;l=l<8?8:l>16383?16383:l;e->len=(u16)((e->len&0xC000)|l);}
 static void rec_off(i32 n){i32 i;for(i=0;i<nlev;i++)if(lev[i].n==n&&LYR(lev[i])==llay&&!(lev[i].len&16383))lev_len(&lev[i]);}
 static void close_open(void){i32 i;for(i=0;i<nlev;i++)if(!(lev[i].len&16383))lev_len(&lev[i]);}
@@ -274,15 +280,15 @@ static void rec_btn(void){i32 i;
  if(rec==2){close_open();rec=0;if(qd)requant();qd=0;
   if(LY[llay].on)say(LN[llay],"ADDED");
   else{i32 b=-1,c=0;for(i=0;i<4;i++)if(LY[i].on){c++;if(b<0||LY[i].seq>LY[b].seq)b=i;}   /* nothing played: the newest layer goes instead */
-   if(c<2){play=0;all_off();lay_wipe();say("LOOP","CLEARED");}else{lay_drop(b);say(LN[b],"GONE");}}}
+   if(c<2){play=0;all_off();lay_wipe();if(lcur>=8&&lcur<LNEW)lerase=lcur-8;lcur=LNEW;ldirty=0;say("LOOP","GONE");}else{lay_drop(b);touched(1);say(LN[b],"GONE");}}}
  else if(rec==1){if(!nlev){rec=0;lay_wipe();say("LOOP","CLEARED");return;}
   close_open();i32 bar=TPQ*4,t=now_t(),l=(t+bar/2)/bar*bar;if(l<bar)l=bar;                  /* whole bars */
   {i32 j;for(i=j=0;i<nlev;i++)if((i32)lev[i].raw<l)lev[j++]=lev[i];nlev=j;}
   looplen=l;ltick=t>=l?t-l:t;rec=0;play=1;requant();
   if(t>=l)for(loopi=0;loopi<nlev&&(i32)lev[loopi].t<ltick-24;loopi++);
   say("LOOP","PLAYING");}
- else if(play==1){if(lay_next()){rec=2;say(LN[llay],"PLAY IT IN");}else say("4 LAYERS","ALL FULL");page=7;}
- else{play=0;release_all();lay_wipe();rec=1;ltick=0;rstart=0;lfr=0;page=7;say("REC",cur==KIT?"HIT A KEY":"PLAY A NOTE");}}
+ else if(play==1){if(lay_next()){rec=2;say(LN[llay],"PLAY IT IN");}else say("ALL 4 FULL",lcur<8?"SCROLL TO NEW LOOP":"REC TWICE TAKES 1 OFF");page=7;}
+ else{if(lsave)return;play=0;release_all();lay_wipe();lcur=LNEW;lwant=-1;ldirty=0;rec=1;ltick=0;rstart=0;lfr=0;page=7;say("REC",cur==KIT?"HIT A KEY":"PLAY A NOTE");}}
 static void key(i32 n,i32 v){
  if(cur==KIT){if(!v)return;if(rec)lev_add(n,v);pad(n,v);say(PADN[(n+7)%12],"DRUM KIT");msgt=24;return;}
  if(v)hold(n,v);else unhold(n,0);}
@@ -348,28 +354,51 @@ enum{E_KEY,E_KNOB,E_BTN,E_LOAD,E_VOL,E_SETP,E_USER};
 enum{BFX,BSEL,BENV,BLFO,BEDIT,BGLO,BHOME,BSAVE,BARP,BSEQ,BPLAY,BREC,BOCD,BOCU};
 static void song_loop(i32 b){i32 k,same=cur<NC1&&cur%PER==0;for(k=0;same&&k<NP;k++)if(k!=TEMPO&&k!=ARPM&&P[k]!=SND[cur].p[k])same=0;   /* a sound you picked or changed stays on */
  release_all();lsong=b;lstep=lr=lb=0;lphase=1;if(same)load(LOOPS[b].snd);P[TEMPO]=LOOPS[b].bpm;memcpy(LBP,SND[LOOPS[b].bass].p,NP);memcpy(CP,SND[b==4?42:b==5?84:80].p,NP);dgain=DGL;play=2;say("SONG LOOP",BANKN[b]);}
+/* A song's loop, taken apart: F the drums, L the bass, € the riff, X the choir. Your hands get the riff's sound, so the echo and
+ * the space are the song's. */
+static void lay_set(i32 l,i32 snd,i32 vol,i32 kit){i32 i;for(i=0;i<NP;i++)LY[l].p[i]=SND[kit?0:snd].p[i];LY[l].on=1;LY[l].kit=(u8)kit;LY[l].snd=(i16)(kit?KIT:snd);LY[l].vol=(u8)(vol>127?127:vol);LY[l].g=kit?1:TRIM[snd]*0.01f;LY[l].lf=0;LY[l].seq=++lseq;}
+static void lev_put(i32 l,i32 t,i32 n,i32 v,i32 len){lev_t*e=&lev[nlev];if(nlev>=LMAX)return;nlev++;e->t=e->raw=(u16)t;e->len=(u16)(l<<14|(len<1?1:len>16383?16383:len));e->n=(u8)n;e->v=(u8)v;}
+static i32 lasts(const u8*a,i32 k,i32 n,i32 top){i32 i=1;while(i<top&&k+i<n&&a[k+i]==1)i++;return i;}
+static void demo_load(i32 b){i32 k,i,n=LOOPS[b].n,u=TPQ/4/LOOPS[b].mul,was=play;const u8*c,*d=LOOPS[b].d;
+ play=play==1?1:0;for(i=0;i<NV+2;i++)if(vown[i])V[i].gate=0;lay_wipe();lcur=b;ldirty=0;lwant=-1;qi=LOOPS[b].mul>1?1:2;
+ play=0;load(LOOPS[b].snd);play=was==1;P[TEMPO]=LOOPS[b].bpm;
+ if(d)lay_set(0,0,62,1);lay_set(1,LOOPS[b].bass,b==6?52:75,0);lay_set(2,LOOPS[b].snd,100,0);
+ if(LOOPS[b].c)lay_set(3,b==4?42:b==5?84:80,(i32)(100*CHL*(b==4?FXL:b==5?0.45f:b==6?0.55f:1)),0);
+ for(k=0;k<n;k++){i32 t=k*u,q=LOOPS[b].b[k],r=LOOPS[b].r[k];
+  if(d){static const u8 M[5]={0,2,6,7,11};for(i=0;i<5;i++)if(d[k]>>i&1)lev_put(0,t,53+M[i],i==2?60:127,1);}
+  if(q>1)lev_put(1,t,q,k&3?84:104,lasts(LOOPS[b].b,k,n,9)*u-2);
+  if(r>1)lev_put(2,t,r,k&3?88:112,lasts(LOOPS[b].r,k,n,5)*u-2);
+  if((c=LOOPS[b].c))for(;*c!=255;c+=3)if(c[0]==k&&c[1]>1){i32 e=c[3]==255?n:c[3];lev_put(3,t,c[1],104,(e-k)*u-2);lev_put(3,t,c[2],104,(e-k)*u-2);}}
+ looplen=n*u;ltick=loopi=0;lfr=0;}
 static void btn(i32 b){char t[24];i32 i;
  switch(b){
  case BFX:page=page==1?0:1;break;case BENV:page=page==2?0:2;break;case BLFO:page=page==3?0:3;break;case BEDIT:page=page==4?0:4;break;case BGLO:page=page==5?6:page==6?0:5;break;
- case BHOME:page=page==0&&(looplen||rec)?7:0;break;
- case BSEL:if(play==2){i32 q=((bank<BANKS?bank:lsong)+1)%BANKS;release_all();load(q*PER);song_loop(q);warp=40;break;}release_all();load(cur==KIT?NS:cur>=NS?0:bank==BANKS-1?KIT:(bank+1)*PER);warp=40;break;
+ case BHOME:if(page){page=0;break;}page=7;
+  if(play==2){i32 q=lsong,k=(lstep+LOOPS[q].n-1)%LOOPS[q].n,u=TPQ/4/LOOPS[q].mul;release_all();play=0;demo_load(q);ltick=k*u+(i32)(lphase*u);for(loopi=0;loopi<nlev&&lev[loopi].t<=ltick;loopi++);play=1;say("DEMO",BANKN[q]);}   /* the song goes on, in layers */
+  else if(!looplen&&!rec){demo_load(bank<BANKS?bank:0);say("DEMO","PRESS PLAY");}break;
+ case BSEL:if(play==1&&lcur<8&&!rec){i32 q=(lcur+1)%BANKS;demo_load(q);say("DEMO",BANKN[q]);warp=40;break;}if(play==2){i32 q=((bank<BANKS?bank:lsong)+1)%BANKS;release_all();load(q*PER);song_loop(q);warp=40;break;}release_all();load(cur==KIT?NS:cur>=NS?0:bank==BANKS-1?KIT:(bank+1)*PER);warp=40;break;
  case BARP:arpon=!arpon;if(arpon){i32 k=nh;all_off();nh=k;arpt=1;arpi=0;say("ARP",ARPN[P[ARPM]]);}else{arp_stop();if(latch){nh=0;}else for(i=0;i<nh;i++)v_on(held[i],hvel[i]);say("ARP","OFF");}break;
  case BSEQ:latch=!latch;if(!latch&&!physical)release_all();say("HOLD",latch?"ON":"OFF");break;
- case BSAVE:if(cur==KIT){say("DRUM KIT","LOOPS, NOT LOGS");break;}for(i=0;i<USERS-1&&userset[i];i++);if(cur>=NS)i=cur-NS;{i32 k;for(k=0;k<NP;k++)user[i][k]=P[k];if(!arpon)user[i][ARPM]=0;userset[i]=1;usertrim[i]=(u8)(trimg*100);}cur=NS+i;bank=BANKS;num(i+1,t);say("LOG SAVED",t);break;
+ case BSAVE:if(page==7){if(rec)rec_btn();if(looplen&&lcur<8){say("DEMO","ADD A LAYER FIRST");}else if(looplen){ldirty=1;lsave=2;}break;}if(cur==KIT){say("DRUM KIT","LOOPS, NOT LOGS");break;}for(i=0;i<USERS-1&&userset[i];i++);if(cur>=NS)i=cur-NS;{i32 k;for(k=0;k<NP;k++)user[i][k]=P[k];if(!arpon)user[i][ARPM]=0;userset[i]=1;usertrim[i]=(u8)(trimg*100);}cur=NS+i;bank=BANKS;num(i+1,t);say("LOG SAVED",t);break;
  case BREC:rec_btn();break;
- case BPLAY:if(rec){rec_btn();return;}if(play){loop_stop();say("LOOP","STOPPED");}else if(looplen){release_all();play=1;ltick=loopi=0;lfr=0;say("LOOP","PLAYING");}else song_loop(bank<BANKS?bank:lsong);break;
+ case BPLAY:if(rec){rec_btn();return;}if(play){loop_stop();if(ldirty)lsave=1;say("LOOP","STOPPED");}else if(looplen&&(page==7||lcur>=8)){release_all();play=1;ltick=loopi=0;lfr=0;say("LOOP","PLAYING");}else song_loop(bank<BANKS?bank:lsong);break;
  case BOCD:if(oct>-2){oct--;}num(oct,t);say("OCTAVE",t);break;
  case BOCU:if(oct<2){oct++;}num(oct,t);say("OCTAVE",t);break;}
 }
 static void knob(i32 k,i32 d){char t[24];             /* 0 T, 1 @, 2 R, 3..6 F L € X */
- if(k==0){i32 v=P[TEMPO]+d;P[TEMPO]=(u8)(v<50?50:v>200?200:v);num(P[TEMPO],t);say("TEMPO",t);}
+ if(k==0&&page==7){i32 w=lwant>=0?lwant:lcur,n=17;if(rec){say("REC","FINISH IT FIRST");return;}
+  if(ldirty&&lused==255&&lcur==LNEW&&!(lwarn&&msgt)){lwarn=1;say("NO ROOM","8 LOOPS KEPT");return;}   /* once more lets it go */
+  if(lwarn&&lused==255&&lcur==LNEW)ldirty=0;lwarn=0;
+  do{w=(w+(d>0?1:16))%17;}while(--n&&w>=8&&w<LNEW&&!(lused>>(w-8)&1));
+  lwant=w;lrest=6;if(ldirty)lsave=1;if(w<8)say("DEMO",BANKN[w]);else if(w==LNEW)say("NEW LOOP","PRESS REC");else{num(w-7,t);say("YOUR LOOP",t);}}
+ else if(k==0){i32 v=P[TEMPO]+d;if(play==1)touched(0);P[TEMPO]=(u8)(v<50?50:v>200?200:v);num(P[TEMPO],t);say("TEMPO",t);}
  else if(k==1){release_all();lr=lb=0;{i32 b=cur<NS?bank:BANKS,w=1,n=0,q;q=(sndpos(cur)+(d>0?1:-1)+nsounds())%nsounds();q=sndat(q);warp=18;
    if((q<NS?BKOF(q):BANKS)!=b){warp=40;}load(q);
    if(cur<NS){for(q=0;q<NS;q++){i32 i=sndat(q);if(BKOF(i)==bank){n++;if(i==cur)w=n;}}num(w,t);{i32 z=0;while(t[z])z++;cpy(t+z," OF ");num(n,t+z+4);}say(SND[cur].n,t);}else if(cur==KIT)say("DRUM KIT","ONE DRUM A KEY");else msgt=0;}}
- else if(k==2&&page==7){qi+=d>0?1:-1;qi=qi<0?0:qi>5?5:qi;if(rec)qd=1;else requant();say("QUANTIZE",QN[qi]);}
+ else if(k==2&&page==7){qi+=d>0?1:-1;qi=qi<0?0:qi>5?5:qi;if(rec)qd=1;else requant();touched(0);say("QUANTIZE",QN[qi]);}
  else if(k==2){i32 v=(P[ARPM]-1+(d>0?1:7))%8;P[ARPM]=(u8)(v+1);if(!arpon)btn(BARP);say("ARP",ARPN[P[ARPM]]);}
  else{i32 i=k-3,p=PGP(i);turned[i]=40;
-  if(p>=KVOL){if(LY[i].on){i32 v=LY[i].vol+d*3;LY[i].vol=(u8)(v<0?0:v>127?127:v);}return;}
+  if(p>=KVOL){if(LY[i].on){i32 v=LY[i].vol+d*3;LY[i].vol=(u8)(v<0?0:v>127?127:v);touched(0);}return;}
   if(p>=KFAT){i32 v=KP[i]+d*3;KP[i]=(u8)(v<0?0:v>127?127:v);return;}
   if(p==NP){tune+=d;if(tune<-12)tune=-12;if(tune>12)tune=12;return;}
   if(p>NP){i32 o=p-OARC,v=opt[o]+(d>0?1:-1);if(o==3){say("STARFLEX","VERSION " SFVER);return;}opt[o]=v<(o==2)?(o==2):v>OMAX[o]?OMAX[o]:v;if(o==0)say("ARCADE",opt[0]?"ON":"OFF");else if(o==1)say("BOOT SONG",opt[1]>1?TN[opt[1]-2]:opt[1]?"SURPRISE ME":"OFF");return;}
@@ -388,7 +417,32 @@ EXPORT(sf_get) i32 sf_get(i32 w){switch(w){case 0:return cur;case 1:return page;
 EXPORT(sf_held) i32 sf_held(i32 n){i32 i,g=0;for(i=0;i<NV;i++)if(V[i].gate&&V[i].note==n)g=1;return g;}
 EXPORT(sf_lights) u32 sf_lights(i32 o){u32 m=0;i32 i,k;for(i=0;i<NV+2;i++)if(V[i].gate){i32 n=V[i].note;if(!(play==2&&i==NV-1)){while(n<o)n+=12;while(n>o+26)n-=12;}if(n>=o&&n<=o+26)m|=1u<<(n-o);}
  for(i=0;i<12;i++)if(padc[i]&&clockn-padc[i]<5000){k=(i+53-o)%12;m|=1u<<(k<0?k+12:k);}return m;}
-EXPORT(sf_loop) i32 sf_loop(i32 w){return w==0?nlev:w==1?looplen:w==2?ltick:w<8?LY[w-4].on*(1+LY[w-4].snd):w<16?vown[w-8]*V[w-8].gate:0;}
+/* ---- keeping them: app.c does the reading and writing, between two pictures */
+EXPORT(sf_used) void sf_used(i32 slot,i32 on){lused=(u8)(on?lused|1<<slot:lused&~(1<<slot));}
+EXPORT(sf_job) i32 sf_job(void){i32 i;if(bootplay||bootarm)return 0;                    /* what to do now: 1 keep, 2 open, 3 erase, with the place in the bits above */
+ if(lerase>=0)return 3|lerase<<4;
+ if(lsave&&!rec){if(!ldirty||!looplen){lsave=0;return 0;}if(lcur>=8&&lcur<LNEW)return 1|(lcur-8)<<4;for(i=0;i<8;i++)if(!(lused>>i&1))return 1|i<<4;lsave=0;say("NO ROOM","8 LOOPS KEPT");return 0;}
+ if(lwant>=0&&!rec){if(lrest>0){lrest--;return 0;}if(lwant==lcur){lwant=-1;return 0;}
+  if(lwant<8){demo_load(lwant);return 0;}
+  if(lwant==LNEW){i32 q=play;play=0;if(q!=2)all_off();else play=q;lay_wipe();lcur=LNEW;ldirty=0;lwant=-1;return 0;}
+  return 2|(lwant-8)<<4;}
+ return 0;}
+#define PUT(x,n) {const u8*q_=(const u8*)(x);i32 j_;for(j_=0;j_<(i32)(n);j_++)*o++=q_[j_];}
+#define GET(x,n) {u8*q_=(u8*)(x);i32 j_;for(j_=0;j_<(i32)(n);j_++)q_[j_]=*o++;}
+EXPORT(sf_pack) i32 sf_pack(u8*o){u8*a=o;i32 i;u8 h[6]={'S','F','L','1',NP,(u8)qi};i16 w[3];w[0]=(i16)looplen;w[1]=(i16)nlev;w[2]=(i16)cur;PUT(h,6)PUT(w,6)PUT(&trimg,4)PUT(P,NP)
+ for(i=0;i<4;i++){u8 b[4]={LY[i].on,LY[i].vol,LY[i].kit,LY[i].seq};PUT(b,4)PUT(&LY[i].snd,2)PUT(&LY[i].g,4)PUT(LY[i].p,NP)}
+ for(i=0;i<nlev;i++){PUT(&lev[i].raw,2)PUT(&lev[i].len,2)PUT(&lev[i].n,1){u8 v=lev[i].v&127;PUT(&v,1)}}return (i32)(o-a);}
+EXPORT(sf_kept) void sf_kept(i32 slot,i32 ok){char t[4];i32 loud=lsave==2;lsave=0;if(!ok){say("LOOP","NOT KEPT");return;}lused|=(u8)(1<<slot);if(lcur>=8)lcur=8+slot;ldirty=0;if(loud||!msgt||lwant<0){num(slot+1,t);say("KEPT AS LOOP",t);}}
+EXPORT(sf_gone) void sf_gone(i32 slot){lused&=(u8)~(1<<slot);lerase=-1;}
+EXPORT(sf_unpack) void sf_unpack(const u8*o,i32 n){i32 i,was=play,ok=n>=16+NP&&o[0]=='S'&&o[1]=='F'&&o[2]=='L'&&o[3]=='1'&&o[4]==NP&&o[5]<6,slot=lwant;i16 w[3];lwant=-1;
+ if(ok){const u8*k=o+6;i16 c=(i16)(k[2]|k[3]<<8);ok=c>0&&c<=LMAX&&n==16+NP+4*(10+NP)+c*6;}
+ if(!ok){if(slot>=8)lused&=(u8)~(1<<(slot-8));say("LOOP","CAN'T READ IT");return;}
+ play=0;all_off();lay_wipe();qi=o[5];o+=6;GET(w,6)GET(&trimg,4)GET(P,NP)
+ cur=w[2]<0||w[2]>KIT?0:w[2];bank=cur<NS?BKOF(cur):BANKS;arpon=0;if(!P[ARPM]||P[ARPM]>8)P[ARPM]=1;for(i=0;i<NP;i++)if(P[i]>127&&i!=TEMPO)P[i]=127;if(P[TEMPO]<50||P[TEMPO]>200)P[TEMPO]=120;if(P[WAVE]>6)P[WAVE]=0;if(P[MODE]>2)P[MODE]=0;
+ for(i=0;i<4;i++){u8 b[4];GET(b,4)GET(&LY[i].snd,2)GET(&LY[i].g,4)GET(LY[i].p,NP)LY[i].on=b[0]&1;LY[i].vol=b[1]&127;LY[i].kit=b[2]&1;LY[i].seq=b[3];if(b[3]>lseq)lseq=b[3];LY[i].lf=0;if(LY[i].snd<0||LY[i].snd>KIT)LY[i].snd=0;if(!(LY[i].g>0&&LY[i].g<8))LY[i].g=1;if(LY[i].p[WAVE]>6)LY[i].p[WAVE]=0;if(LY[i].p[MODE]>2)LY[i].p[MODE]=0;}
+ nlev=w[1];for(i=0;i<nlev;i++){GET(&lev[i].raw,2)GET(&lev[i].len,2)GET(&lev[i].n,1)GET(&lev[i].v,1)lev[i].n&=127;}
+ looplen=w[0]<TPQ*4?TPQ*4:w[0];ltick=0;lfr=0;requant();loopi=0;lcur=slot<8?LNEW:slot;ldirty=0;play=was==1;}
+EXPORT(sf_loop) i32 sf_loop(i32 w){if(w==3)return lcur;if(w==17)return ldirty;return w==0?nlev:w==1?looplen:w==2?ltick:w<8?LY[w-4].on*(1+LY[w-4].snd):w<16?vown[w-8]*V[w-8].gate:0;}
 EXPORT(sf_user) u8*sf_user(void){return &user[0][0];}
 EXPORT(sf_scope) i16*sf_scope(void){return scope;}
 EXPORT(sf_see) void sf_see(i32 n,i32 v,i32 lv){if(v)note_in(n,v);level=lv*0.001f;}
@@ -897,7 +951,7 @@ EXPORT(sf_draw) void sf_draw(void){
   if(arpon){x-=28;text(x,1,&F_SM,"ARP",SLIME);}if(latch){x-=36;text(x,1,&F_SM,"HOLD",VANI);}
   if(msgt){msgt--;shade(0,18,W,38,VOIDB,150);title(120,16,msg[0]);text(120-tw(&F_MD,msg[1])/2,40,&F_MD,msg[1],SLIME);}
   else{if(cur>=NS&&cur!=KIT){cpy(c,"LOG ");num(cur-NS+1,c+4);n=c;if(!userset[cur-NS])n="EMPTY LOG";}title(120,18,n);if(page==5&&cpu>=0){char q[24];if(cores2)cpy(q,"2 CPU ");else cpy(q,"CPU ");num(cpu,q+(cores2?6:4));{i32 z=0;while(q[z])z++;q[z++]=' ';q[z++]=' ';q[z++]='V';num(vcap,q+z);while(q[z])z++;q[z++]=' ';q[z++]=' ';num(sffps,q+z);while(q[z])z++;cpy(q+z," FPS");}{i32 w2=tw(&F_SM,q)/2+5;rect(120-w2,44,w2*2,17,RGB(10,4,20));}text(120-tw(&F_SM,q)/2,46,&F_SM,q,VANI);}
-   else if(page==7){char q[24];i32 z=0;num(looplen?looplen/(TPQ*4):1,q);while(q[z])z++;cpy(q+z,looplen==TPQ*4||!looplen?" BAR   ":" BARS   ");while(q[z])z++;cpy(q+z,qi?QN[qi]:"FREE");text(120-tw(&F_SM,q)/2,42,&F_SM,q,VANI);}
+   else if(page==7){char q[48];i32 z=0;if(lcur<8)cpy(q,BANKN[lcur]);else if(lcur==LNEW)cpy(q,"NEW LOOP");else{cpy(q,"LOOP ");num(lcur-7,q+5);}while(q[z])z++;if(ldirty)q[z++]='*';q[z++]=' ';q[z++]=' ';num(looplen?looplen/(TPQ*4):1,q+z);while(q[z])z++;cpy(q+z,looplen==TPQ*4||!looplen?" BAR  ":" BARS  ");while(q[z])z++;cpy(q+z,qi?QN[qi]:"FREE");text(120-tw(&F_SM,q)/2,42,&F_SM,q,VANI);}
    else if(page){text(120-tw(&F_SM,PN[page])/2,46,&F_SM,PN[page],VANI);}}}
 }
 EXPORT(sf_skipboot) void sf_skipboot(i32 f){fr=(u32)f;}
@@ -922,4 +976,4 @@ EXPORT(sf_opts) i32 sf_opts(void){return opt[0]|(opt[1]?2:0)|opt[2]<<2|(opt[1]>1
 EXPORT(sf_setopts) void sf_setopts(i32 v){opt[0]=v&1;opt[1]=v>>1&1;if(opt[1]&&(v>>6&7)<=NT)opt[1]+=v>>6&7;tlast=(v>>9&7)-1;if(tlast>=NT)tlast=-1;boots=(u32)v>>12&0xffff;opt[2]=v>>2&15;if(opt[2]<1||opt[2]>10)opt[2]=2;}
 /* the first thing on the screen, while the synth wakes: the picture the boot-up starts from */
 EXPORT(sf_splash) void sf_splash(void){sky(0);pixelname(8,-1);centered(176,"WHERE FREQUENCY MEETS CHAOS",VANI);centered(214,"v " SFVER,SLIME);}
-EXPORT(sf_init) void sf_init(void){load(0);dsm=10000;arpt=1;}
+EXPORT(sf_init) void sf_init(void){play=rec=page=lsave=ldirty=lused=0;lcur=LNEW;lwant=lerase=-1;lay_wipe();load(0);dsm=10000;arpt=1;}

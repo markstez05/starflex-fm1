@@ -22,6 +22,12 @@ void sf_skipboot(int f);
 void sf_boot(void);                     /* the boot-up, picture and music, from the next sf_draw */
 void sf_bootnow(void);
 int sf_bootpos(void);
+int sf_job(void);                       /* a loop to keep (1), open (2) or erase (3); its place in the bits above 4 */
+int sf_pack(unsigned char *to);
+void sf_unpack(const unsigned char *from, int n);
+void sf_kept(int slot, int ok);
+void sf_gone(int slot);
+void sf_used(int slot, int on);
 int sf_loop(int w);                     /* the loop, for the tests */
 unsigned int sf_lights(int lowest);     /* which of the 27 keys are sounding */
 void sf_seed(unsigned int v);           /* noise, to pick the song with */
