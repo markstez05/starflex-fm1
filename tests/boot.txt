@@ -1,0 +1,46 @@
+splashshot splash.png
+wav boot.wav
+wait 2000
+expect boot 1
+wait 6900
+wavstop
+expect boot 0
+tap SEL
+wait 60
+turn PRESET 1
+wait 100
+expect sound 11
+tap GLO
+wait 60
+tap GLO
+wait 60
+expect page 6
+turn K1 1
+wait 2500
+shot ship.png
+expect opts 11
+tap HOME
+wait 60
+wait 121000
+expect boot 1
+shot arcade.png
+key 7 down 90 0
+wait 60
+expect boot 0
+key 7 up
+wait 60
+reboot
+wait 9500
+expect opts 11
+wait 200
+wait 9500
+tap PLAY
+wait 3000
+expect play 2
+shot loop.png
+tap SEL
+wait 500
+expect play 2
+tap PLAY
+wait 60
+expect play 0

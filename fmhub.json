@@ -1,0 +1,9 @@
+{
+  "displayname": "ST@R•FL€X",
+  "author": "Mark Stesney",
+  "what": "A sci-fi synth built around the ST@R•FL€X album. 90 sounds in eight track banks, a choir and a drum kit, a playable loop from every song, and a screen where your notes fly the ship, fight Monstro or set off a supernova.",
+  "kinds": "synth",
+  "image": "docs/img/s.png",
+  "color": "#EB0394",
+  "sounds": "own: no recordings; every sound is made live, and the riffs are from the author's own songs"
+}

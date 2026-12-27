@@ -1,0 +1,51 @@
+wait 9500
+shot home.png
+expect sound 0
+key 7 down 90 0
+wait 400
+expect held 1
+shot play.png
+key 7 up
+turn PRESET 1
+wait 60
+expect sound 1
+turn SELECT 6
+wait 60
+expect tempo 118
+press FX
+wait 60
+release FX
+wait 40
+expect page 1
+turn K3 5
+wait 60
+shot fx.png
+tap HOME
+wait 60
+expect page 0
+tap SEL
+wait 60
+expect sound 10
+tap ARP
+wait 60
+expect arp 1
+key 0 down 100 0
+key 4 down 100 0
+wait 900
+shot arp.png
+key 0 up
+key 4 up
+tap ARP
+tap SAVE
+wait 200
+expect saved 1
+expect sound 90
+midi 90 3C 64
+wait 200
+midi 80 3C 00
+reboot
+wait 9500
+expect saved 1
+tap GLO
+wait 900
+shot cpu.png

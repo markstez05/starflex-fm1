@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "starflex",
+  "name": "STARFLEX",
+  "author": "Mark Stesney",
+  "license": "MPL-2.0",
+  "tagline": "where frequency meets chaos",
+  "description": "The ST@R•FL€X synth for the FM-1: 90 sounds, one set for each track of the album, with seven of the songs in its boot-up, a loop from every track and a scene for every track.",
+  "tags": [
+    "synth"
+  ],
+  "screenshot": "docs/img/s.png",
+  "hardware": {
+    "models": [
+      "FM-1"
+    ],
+    "flash": [
+      "856014",
+      "B36014"
+    ],
+    "features": [
+      "usb-audio-in",
+      "second-core",
+      "velocity",
+      "pressure",
+      "screen-reader"
+    ]
+  },
+  "install": "https://github.com/markstez05/starflex-fm1",
+  "source": "https://github.com/markstez05/starflex-fm1"
+}

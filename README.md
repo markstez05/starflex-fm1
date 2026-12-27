@@ -1,0 +1,51 @@
+# ST@R•FL€X for the M-VAVE FM-1
+
+![The start-up screen](docs/img/s.png) ![First Flight](docs/img/first-flight.png) ![F.I.L.E.X.](docs/img/filex.png) ![Monstro](docs/img/monstro.png)
+
+A synth firmware built around the album [ST@R•FL€X](https://open.spotify.com/artist/6zrffBZmOWviVgVeyoek44) by Mark Stesney.
+
+- 90 sounds in eight banks, one for each track, including a choir and a solo opera voice
+- Six voices, seven kinds of oscillator, filter, LFO, drive, chorus, echo, reverb, arp and a note looper
+- Press PLAY for a loop from the track you're on, and play over it
+- A different song starts it up each time
+- Every track has its own scene, and your notes drive it
+- The effects run on the second core. If a unit can't run it, everything falls back to one
+
+## Install
+
+Download `Install-STARFLEX.html` from the [latest release](https://github.com/markstez05/starflex-fm1/releases/latest) and open it in Chrome or Edge, with the FM-1 connected by its back USB port. Back up your own sounds first.
+
+If the FM-1 waits at UPDATING 0%, unplug the USB cable, try another port on the computer, and press Install again. The same page puts M-VAVE's own firmware back.
+
+## Controls
+
+| Control | Job |
+|---|---|
+| MASTER | Level |
+| SELECT | Tempo |
+| PRESETS | Sound. It runs through every track's voices and leaves the song playing |
+| ALGORITHM | Arp pattern |
+| KNOB 1–4 | Filter, LFO, Echo, Xcite |
+| SEL | Next track, and its song |
+| PLAY / REC | Loop. Press REC twice without playing to clear your own |
+| SEQ | Hold |
+| SAVE | Keep a sound in one of eight logs |
+| FX, ENV, LFO, EDIT, GLO | Four new jobs for the four knobs. GLO twice opens the ship's settings |
+
+There are a few things we're not telling you about.
+
+## Build
+
+Clone [fm1-base](https://github.com/charlesvestal/fm1-base) with its submodule, set up its toolchain (`tools/setup_toolchain.sh --only jieli,ac79-sdk`), then run `tools/build.py PATH_TO_THIS_REPO --release X.Y`. Add `--host` for the simulator; `tests/` holds its scenarios.
+
+## Licence and credits
+
+The code is under the [Mozilla Public License 2.0](LICENSE). It is built on fm1-base by Charles Vestal and felucca-bsp by Leo Kuroshita.
+
+The ST@R•FL€X name, the logo (`logo.h`, `docs/img/`) and the songs are not covered by that licence. All rights reserved.
+
+The lettering on screen comes from Archivo Black and JetBrains Mono (SIL Open Font License 1.1).
+
+The code was written with Claude, Anthropic's AI model.
+
+Not affiliated with M-VAVE. FM-1 is their trademark.
