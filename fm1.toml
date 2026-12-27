@@ -1,5 +1,5 @@
 name = "STARFLEX"
-id_prefix = "FM-1_57"
+id_prefix = "FM-1_7827"
 usb_manufacturer = "STARFLEX"
 usb_product = "STARFLEX FM-1"
 o2 = ["starflex.c"]
