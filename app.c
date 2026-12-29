@@ -67,7 +67,7 @@ static void midi_in(void)
             sf_event(SF_KEY, (int)d1, (int)d2);
         else if (st == 0x80u)
             sf_event(SF_KEY, (int)d1, 0);
-        else if (st == 0xC0u && d1 < 99u)
+        else if (st == 0xC0u && d1 < 121u)
             sf_event(SF_LOAD, (int)d1, 0);
     }
 }

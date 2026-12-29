@@ -6,7 +6,7 @@
 
 A synth firmware built around the album [ST@R•FL€X](https://open.spotify.com/artist/6zrffBZmOWviVgVeyoek44) by Mark Stesney.
 
-- 90 sounds in eight banks, one for each track, including a choir and a solo opera voice
+- 112 sounds in eight banks, 14 for each track, including a choir and a solo opera voice
 - Six voices, seven kinds of oscillator, filter, LFO, drive, chorus, echo, reverb, arp and a note looper
 - A drum kit: one drum a key, with FAT, LONG, EDGE and XCITE on the four knobs
 - A loop with four layers, each with its own sound and level, on a page of its own. Quantize can be changed afterwards

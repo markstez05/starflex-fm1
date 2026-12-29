@@ -30,4 +30,4 @@ expect play 1
 turn PRESET -1
 wait 100
 expect play 1
-expect sound 79
+expect sound 120

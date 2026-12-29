@@ -23,30 +23,61 @@ def slab(p,t,cols,edge):   # p: 4 corners, thickness t in z
             c=cols((i+.5)/n,(j+.5)/4)
             for s in (1,-1): quad(*[L(a/n,b/4)+np.array([0,0,s*t/2]) for a,b in ((i,j),(i+1,j),(i+1,j+1),(i,j+1))],c)
     for a,b in ((0,1),(1,2),(2,3),(3,0)): quad(p[a]+[0,0,t/2],p[b]+[0,0,t/2],p[b]-[0,0,t/2],p[a]-[0,0,t/2],edge)
-def wing(P,w0,w1,t,cols,edge,n=22,m=6):   # a crescent: 3d bezier spine, the blade lies across it and tapers to the tip
-    P=[np.array(q,float) for q in P]
-    def V(i,j,s):
-        u=i/n;c=P[0]*(1-u)**3+3*P[1]*u*(1-u)**2+3*P[2]*u*u*(1-u)+P[3]*u**3;d=3*(P[1]-P[0])*(1-u)**2+6*(P[2]-P[1])*u*(1-u)+3*(P[3]-P[2])*u*u;d[2]=0;d/=np.linalg.norm(d)+1e-9
-        k=np.array([-d[1],d[0],0]);k=k if P[0][0]>0 else -k;v=j/m-.5;w=(w0*(1-u)+w1*u)*(1 if u<.68 else np.sqrt(max(0.02,1-((u-.68)/.32)**2)));q=c+k*v*w;return q+[0,0,s*t*np.sqrt(max(0,1-4*v*v*.9))/2]
+GR=np.array([201,245,49.])
+PN=np.array([58,52,68.])
+def at(P,x): return np.interp(x,[p[0] for p in P],[p[1] for p in P])
+# the wing as printed: slim, swept hard back to a point, its edges beveled. LE and TE are its front and back edges
+LE=[(8,12),(12,11),(19,7.5),(31,-3.5),(37.5,-13),(39.5,-20),(39.5,-26.5)]
+TE=[(8,-9),(17,-9),(25,-10.5),(32,-16),(36.5,-21),(39.5,-26.5)]
+def wing(m,n=26):
+    X=np.linspace(8,39.4,n+1);Z=lambda x:.8+max(0,x-14)*.20
     for i in range(n):
-        for j in range(m):
-            for s_ in (1,-1): quad(V(i,j,s_),V(i+1,j,s_),V(i+1,j+1,s_),V(i,j+1,s_),cols((i+.5)/n,(j+.5)/m))
-        for j in (0,m): quad(V(i,j,1),V(i+1,j,1),V(i+1,j,-1),V(i,j,-1),edge)
+        x0,x1=X[i],X[i+1]
+        for j in range(12):
+            v0,v1=j/12,(j+1)/12;xm=(x0+x1)/2;le,te=at(LE,xm),at(TE,xm);vm=(v0+v1)/2;y=le+(te-le)*vm;d=le-y
+            col=O
+            if 23.5<xm<38 and .8<d<(3.2 if xm<32 else 4.6): col=PK                    # the light along the front edge
+            elif 24.5<xm<36 and d>(4.0 if xm<32 else 5.4) and y-te>1.7: col=PN        # the dark panel behind it
+            elif y-te<.9 and xm>14: col=OD
+            em=1 if col is PK else 0
+            def V(x,v,s):
+                l,t=at(LE,x),at(TE,x);h=1.6*min(1,(40.2-x)/7);b=min(1,min(v,1-v)*5)
+                return np.array([m*x,l+(t-l)*v,Z(x)+s*h*(.35+.65*b)])
+            quad(V(x0,v0,1),V(x1,v0,1),V(x1,v1,1),V(x0,v1,1),col,em)
+            quad(V(x0,v0,-1),V(x1,v0,-1),V(x1,v1,-1),V(x0,v1,-1),SD if col is PN else OD if col is not PK else PK)
+        for v in (0,1): quad(*[ (lambda x,s:np.array([m*x,at(LE if v==0 else TE,x),Z(x)+s*1.6*.35*min(1,(40.2-x)/7)]))(x,q) for x,q in ((x0,1),(x1,1),(x1,-1),(x0,-1))],OD)
 def build(sp):
     T.clear()
-    # one round armoured hull
-    ell((0,0,.8),(14.5,16.5,10.8),O,lambda q,p:SD if q[2]<-.62 else DK if (q[2]<-.5 and abs(p[0])<4) else (OD if abs(p[1]+9)<.8 or abs(p[1]-2.5)<.6 else (SI if abs(p[0])<.9 and -8<p[1]<1 and q[2]>0 else O)),n=22)
+    # an armoured hull: a blunt nose, broad shoulders, flat at the tail where the engines sit
+    HP=[(21.5,1.5,1.0),(19.5,5,3.0),(15,8.2,5.2),(8,11,7.2),(0,13.2,8.2),(-7,14,7.6),(-12,13.4,6.2),(-14.5,12.2,5.0)];Y=[p[0] for p in HP][::-1];n=40;K=32
+    ys=np.linspace(21.5,-14.5,n+1)
+    def H(y,j):
+        w,h=np.interp(y,Y,[p[1] for p in HP][::-1]),np.interp(y,Y,[p[2] for p in HP][::-1]);t=2*np.pi*j/K;c,q=np.cos(t),np.sin(t);f=lambda v,e:np.sign(v)*abs(v)**e
+        return np.array([w*f(c,.8),y,.6+(h if q>0 else h*.62)*f(q,.8)])
+    def hc(y,x,z):
+        if z<-1.4: return DK if abs(x)<4 else SD
+        if z>1 and -9.3<y<2.5 and 4.0<abs(x)<5.3: return PK                             # two lights along its back
+        if z>1 and abs(x)<2.6 and (-8.6<y<-7.2 or -5.6<y<-4.2 or -2.6<y<-1.2): return DK   # vents
+        if abs(y+10.6)<.55 or (abs(abs(x)-8.6)<.5 and -10<y<5 and z>2): return OD
+        return O
+    for i in range(n):
+        for j in range(K):
+            q=(H(ys[i],j+.5)+H(ys[i+1],j+.5))/2;c=hc(*[q[1],q[0],q[2]]);quad(H(ys[i],j),H(ys[i],j+1),H(ys[i+1],j+1),H(ys[i+1],j),c,1 if c is PK else 0)
+    for j in range(K): T.append((np.array([0,-14.5,.6]),H(-14.5,j),H(-14.5,j+1),SD,0))
     for m in (-1,1):
-        ell((m*10.5,-6,-.6),(6.0,10,5.0),O,lambda q,p:SD if q[2]<-.3 else (OD if abs(p[1]+2)<.7 else O))
-        # one wing a side: wide, round at the end, lifting a little like a manta's
-        w1=lambda u,v,m=m:(DK if (m<0 and .44<u<.58 and .34<v<.62) else SL if (m>0 and .40<u<.54 and .5<v<.8) else SI if .70<u<.735 else OD if .27<u<.30 or .10<v<.16 else O)
-        wing([(m*6,-2.5,.2),(m*18,-1.5,.7),(m*30,-4,1.2),(m*39,-9,1.4)],27,17,2.0,w1,OD,n=30,m=14)
-        # engines
-        cyl((m*7.5,-17.5,-.6),(0,1,0),3.6,3.6,2,PK,cap=HOT,em=1); cyl((m*7.5,-16,-.6),(0,1,0),5.0,5.8,10,SD,cap=PK,em=1); cyl((m*7.5,-16.2,-.6),(0,1,0),5.5,5.5,2.2,SI)
-        # tape reels on its back: the ship runs on music
-        cyl((m*4.6,-7,9.6),(0,-.32,1),4.3,4.3,1.8,SD,cap2=DK); cyl((m*4.6,-7,9.7),(0,-.32,1),3.5,3.5,2.2,SI,n=24,cap2=lambda j:SI if ((j+sp*4)%8)<4 else DK); cyl((m*4.6,-7,9.8),(0,-.32,1),1.1,1.1,2.6,O,cap2=O)
-    ell((0,7.5,8.0),(6.4,6.6,4.6),CY,lambda q,p:OD if q[1]<-.72 else CY)
-W_,H_=92,72;SS=5
+        wing(m)
+        # engine tubes, and a silver bell on each, lit from inside
+        cyl((m*7.5,-15.4,-.6),(0,1,0),4.3,4.3,4,DK)
+        
+        cyl((m*7.5,-18.5,-.6),(0,1,0),6.4,5.2,2.2,SI);cyl((m*7.5,-16.3,-.6),(0,1,0),5.2,4.3,2.4,SD)
+        cyl((m*7.5,-18.0,-.6),(0,1,0),5.3,5.3,.5,PK,cap=PK,em=1); cyl((m*7.5,-18.3,-.6),(0,1,0),2.9,2.9,.5,HOT,cap=HOT,em=1)
+        # tape reels at the wing roots, slime green: the ship runs on music
+        zz=3.6;c=(m*18.6,-1.6,zz);ax=(-m*.12,-.22,1)
+        cyl(c,ax,5.0,5.0,1.4,GR,cap2=lambda j:GR if j%2>=0 else DK,n=24)
+        cyl((c[0],c[1],c[2]+.1),ax,3.7,3.7,1.5,DK,n=24,cap2=lambda j:GR if ((j+sp*4)%8)<2 else DK)
+        cyl((c[0],c[1],c[2]+.2),ax,1.5,1.5,2.0,DK,cap2=GR,n=12)
+    ell((0,7.5,6.0),(5.2,7.6,4.2),CY,lambda q,p:OD if q[1]<-.72 else CY)
+W_,H_=96,98;SS=5
 def render(roll,sp):
     build(sp);a=roll;pt=np.radians(30);yaw=0
     R=np.array([[np.cos(a),0,np.sin(a)],[0,1,0],[-np.sin(a),0,np.cos(a)]]);C=np.array([[1,0,0],[0,np.cos(pt),np.sin(pt)],[0,-np.sin(pt),np.cos(pt)]])
@@ -55,7 +86,7 @@ def render(roll,sp):
         q=[C@(R@p) for p in (a_,b_,c_)];n=np.cross(q[1]-q[0],q[2]-q[0]);ln=np.linalg.norm(n)
         if ln<1e-9: continue
         n/=ln; n=n if n[2]>0 else -n
-        l=.42+.75*max(0,n@(C@L)); s=np.array([[w/2+p[0]*sc*1.0,h*.47-p[1]*sc] for p in q])
+        l=.42+.75*max(0,n@(C@L)); s=np.array([[w/2+p[0]*sc*1.0,h/2-2.16*SS-p[1]*sc] for p in q])
         x0,y0=np.maximum(np.floor(s.min(0)).astype(int),0);x1,y1=np.minimum(np.ceil(s.max(0)).astype(int)+1,[w,h])
         if x1<=x0 or y1<=y0: continue
         X,Y=np.meshgrid(np.arange(x0,x1)+.5,np.arange(y0,y1)+.5);A,B,D=s;den=(B[1]-D[1])*(A[0]-D[0])+(D[0]-B[0])*(A[1]-D[1])
@@ -66,7 +97,7 @@ def render(roll,sp):
     e=cv2.dilate(k.astype(np.uint8),np.ones((3,3),np.uint8))>0;c[e&~k]=[24,12,26];return c,e
 NR=24
 fr=[render(r,s) for r in (-.42,-.21,0,.21,.42) for s in (0,1)]+[render(2*np.pi*k/NR,(k//2)%2) for k in range(NR)]
-px=np.vstack([c[e] for c,e in fr]).astype(np.float32);cv2.setRNGSeed(1);_,_,pal=cv2.kmeans(px,15,None,(3,40,.3),4,cv2.KMEANS_PP_CENTERS)
+px=np.vstack([c[e] for c,e in fr]).astype(np.float32);_h=cv2.cvtColor((px[None]/255).astype(np.float32),cv2.COLOR_RGB2HSV)[0];_m=(_h[:,1]>.55)&(_h[:,2]>.5)&(((_h[:,0]>295)&(_h[:,0]<335))|((_h[:,0]>55)&(_h[:,0]<95)));px=np.vstack([px]+[px[_m]]*2);cv2.setRNGSeed(1);_,_,pal=cv2.kmeans(px,15,None,(3,40,.3),4,cv2.KMEANS_PP_CENTERS)
 out=[];sheet=[]
 for c,e in fr:
     i=np.argmin(((c.reshape(-1,1,3)-pal[None])**2).sum(2),1).reshape(H_,W_)+1;i[~e]=0;out.append(i)

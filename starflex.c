@@ -30,7 +30,7 @@ enum{POLY,MONO,UNI};
 typedef struct{const char*n;u8 p[NP];}snd_t;
 #define BANKS 8
 #define PER 10
-#define SFVER "1.4.1"
+#define SFVER "1.5.0"
 #define CHM 0.350f
 #define CHB 40                               /* choir and drum levels: boot songs, then loops */
 #define DGB 1.150f
@@ -39,8 +39,13 @@ typedef struct{const char*n;u8 p[NP];}snd_t;
 #define FXB 1.90f                          /* the FILEX lead: boot song, then loop */
 #define FXL 1.90f
 #define NC1 80                              /* the choirs: four more for First Flight, four for Going Home */
-#define NS (BANKS*PER+10)
-#define BKOF(i) ((i)<NC1?(i)/PER:(i)<NC1+4?1:(i)<NC1+8?5:2)
+#define NS (BANKS*PER+32)                       /* 14 a track */
+static const unsigned char XB[22]={0,0,0,0,2,2,3,3,3,3,4,4,4,4,6,6,6,6,7,7,7,7};
+#define BKOF(i) ((i)<NC1?(i)/PER:(i)<NC1+4?1:(i)<NC1+8?5:(i)<NC1+10?2:XB[(i)-NC1-10])
+/* The numbers the world knows a sound by: 0-89, then the eight logs, then the kit, then the 22 that came in 1.5. A loop kept by an
+ * older version opens with the right names, and program changes stay where they were. */
+#define EXT(i) ((i)<90?(i):(i)<NS?(i)+9:(i)-22)
+#define INT(i) ((i)<90?(i):(i)<99?(i)+22:(i)<121?(i)-9:0)
 #define USERS 8
 static const char*const BANKN[BANKS+1]={"ABOUT LAST NIGHT","FIRST FLIGHT","MONSTRO","REBOOT & RECREWT","F.I.L.E.X.","GOING HOME","BIRTH OF A STAR","RmR","YOUR LOG"};
 /*            wav mix sem det sub noi cut res fen fdc atk dec sus rel lrt lcu lpi drv cho dtm dfb dmx rev mod gli fmi arp tmp */
@@ -137,6 +142,29 @@ static const snd_t SND[NS]={
 /* two for Monstro, in tune with chords: a clawing lead and a bass that can leap octaves */
 {"CLAWS",       {SAW, 90,52,26,20, 6, 92,34,46,34, 0,54,64,24, 60, 0, 0,92,22,2,30,18,24,POLY, 0,  0,0, 92}},
 {"PROWL",       {SAW,104,52,18,64, 4, 48,40,60,40, 0,58,84,16, 40, 0, 0,78, 6,2,20, 4, 8,MONO, 8,  0,0, 92}},
+/* 1.5: four more each for the tracks that had ten, two for Monstro. Leads that carry, basses that crunch, basses that go low */
+{"BAR LIGHTS",  {PUL, 96,76,30, 40, 2, 98,34,26,50,  0,60,112,36, 74, 0,12,70,46,3,52,34,30,UNI, 16, 0,0,120}},
+{"LAST ONE IN", {SUP,100,57,36, 60, 4, 86,30,44,46,  0,56,104,32, 68, 0,10,92,30,2,46,30,26,MONO,26, 0,0,120}},
+{"GRAVEL",      {PUL,108,57,24, 90,40, 78,62,60,34,  0,50, 60,18, 40, 0, 0,127, 0,2,20, 6, 8,MONO, 8, 0,0,120}},
+{"SUBFLOOR",    {FMS, 20,52, 2,127, 0, 52, 0,40,26,  0,56, 70,22, 20, 0, 0,30, 0,2,20, 0, 6,MONO, 8,34,0,120}},
+{"WAR CRY",     {SAW,110,57,40, 70, 8, 74,56,48,50,  2,60,110,38, 82, 0,20,122,18,2,46,30,34,UNI, 24, 0,0, 92}},
+{"THE DEEP",    {PUL, 64,52,14,127,10, 26,60,30,80,  4,80,116,36, 12,40, 0,96, 0,2,20, 0,16,MONO,34, 0,0, 92}},
+{"JUMPSTART",   {SAW,112,71,18, 40, 6, 90,46,40,34,  0,54,104,28, 80, 0,10,112,20,2,48,32,24,MONO,18, 0,0,120}},
+{"SECOND WIND", {SUP,110,76,58, 50, 0,104,18,30,60,  4,64,116,46, 64, 0, 8,60,56,3,54,38,44,UNI, 12, 0,0,120}},
+{"ANGLE GRIND", {FMS,112,57,40, 80,44, 96,40,30,36,  0,50, 70,20, 64,16, 0,127, 0,2,20, 8,10,MONO, 6,127,0,120}},
+{"KEEL",        {TRI, 70,52, 4,120, 0, 62,24,20,50,  0,70,104,28, 16, 0, 0,92, 6,2,20, 0, 6,MONO,16, 0,0,120}},
+{"CHAIN ARC",   {PUL,112,71,40, 30,10,104,58,30,40,  0,56,112,30, 88, 0,18,108,26,1,56,40,28,MONO,22, 0,0,132}},
+{"TESLA",       {SUP,112,76,66, 70, 6, 88,44,40,46,  0,60,114,34, 72,24, 6,104,30,2,52,34,32,UNI, 14, 0,0,132}},
+{"SHORTED",     {SAW,116,57,60, 96,56, 70,96,70,26,  0,46, 40,14, 98,44, 0,127, 0,2,20, 8, 8,MONO, 6, 0,0,132}},
+{"GROUND WIRE", {TRI, 10,52, 0,127, 3, 44,10,70,30,  0,86,  0,70, 30, 0, 0,64, 0,2,20, 0, 4,MONO,24, 0,0,132}},
+{"SUPERNOVA",   {SUP,118,76,80, 64,10,108,16,30,80,  4,80,120,64, 60, 0, 8,84,70,3,62,46,76,UNI, 18, 0,0, 90}},
+{"FIRST RAY",   {SAW, 86,76,14, 20, 0, 92,28,24,70, 10,70,110,56, 66, 0,14,46,60,3,64,50,70,MONO,46, 0,0, 90}},
+{"CORE BURN",   {SAW,110,52,60,124,30, 60,66,44,70,  2,70,100,36, 20,30, 0,127, 8,3,30, 8,26,UNI, 20, 0,0, 90}},
+{"DEAD WEIGHT", {SAW, 92,52,52,127, 4, 26,24,30,90, 12,90,118,60, 10,10, 0,70,10,3,20, 0,30,MONO,44, 0,0, 90}},
+{"CLIFFHANGER", {PUL,104,76,48, 56, 4,100,36,34,44,  0,58,110,30, 80, 0,16,96,36,2,54,38,30,UNI, 20, 0,0,120}},
+{"ROLL CREDITS",{SUP,104,71,48, 40, 0, 94,24,36,50,  0,60,112,40, 68, 0,10,74,50,3,56,42,40,MONO,30, 0,0,120}},
+{"BENT METAL",  {FMS,116,52,50, 96,30, 88,58,50,34,  0,46, 50,16, 72,30, 0,127, 0,2,20, 8,10,MONO, 8,112,0,122}},
+{"LOW ORBIT",   {SAW, 40,52,12,127, 0, 32,62,20,46,  0,70,112,28, 44,70, 0,84, 0,2,20, 0, 6,MONO,18, 0,0,122}},
 };
 
 /* -------------------------------------------------------------- the state */
@@ -418,9 +446,9 @@ static void egg(i32 k){static i32 st;static u32 t0;       /* F, L, €, X, one a
  if(k<3||page){st=0;return;}k-=3;if(k==0){st=1;t0=uit;}else if(st&&k==st&&uit-t0<150){if(++st==4){st=0;say("F.I.L.E.X.","FULL POWNER");warp=90;}}else if(k!=st-1)st=0;}
 EXPORT(sf_event) void sf_event(i32 e,i32 a,i32 b){if((bootplay||bootarm||(uionly&&(i32)fr<BOOT))&&e!=E_VOL&&e!=E_USER&&(e!=E_KEY||b))fr=(u32)BOOT,hush=15,boot_stop();
  if(e!=E_VOL&&e!=E_USER)idle=0;
- if(e==E_KEY){static i32 was;i32 i,m=0;key(a,b);for(i=0;i<nh;i++)m|=1<<(held[i]%12);if(m==(1<<11|1<<3|1<<6)&&!was){say("HOME","WELCOME BACK");if(bank==5&&!hfire)hc=1;warp=60;}was=m==(1<<11|1<<3|1<<6);}else if(e==E_KNOB){knob(a,b);egg(a);}else if(e==E_BTN)btn(a);else if(e==E_LOAD){release_all();load(a);warp=18;}
+ if(e==E_KEY){static i32 was;i32 i,m=0;key(a,b);for(i=0;i<nh;i++)m|=1<<(held[i]%12);if(m==(1<<11|1<<3|1<<6)&&!was){say("HOME","WELCOME BACK");if(bank==5&&!hfire)hc=1;warp=60;}was=m==(1<<11|1<<3|1<<6);}else if(e==E_KNOB){knob(a,b);egg(a);}else if(e==E_BTN)btn(a);else if(e==E_LOAD){release_all();load(a<0?0:INT(a));warp=18;}
  else if(e==E_VOL)vol=b;else if(e==E_USER&&a<USERS){userset[a]=b!=0;if(b)usertrim[a]=(u8)b;}}
-EXPORT(sf_get) i32 sf_get(i32 w){switch(w){case 0:return cur;case 1:return page;case 2:return arpon;case 3:return latch;case 4:return play;case 5:return rec;case 6:return oct;case 7:return evw;case 8:return (i32)(level*1000);case 9:return nh;case 10:return P[TEMPO];case 11:return oct;}
+EXPORT(sf_get) i32 sf_get(i32 w){switch(w){case 0:return EXT(cur);case 1:return page;case 2:return arpon;case 3:return latch;case 4:return play;case 5:return rec;case 6:return oct;case 7:return evw;case 8:return (i32)(level*1000);case 9:return nh;case 10:return P[TEMPO];case 11:return oct;}
  if(w>=200&&w<208)return userset[w-200]?usertrim[w-200]:0;
  if(w>=100&&w<132)return ev[w-100].n|ev[w-100].v<<8;return 0;}
 EXPORT(sf_held) i32 sf_held(i32 n){i32 i,g=0;for(i=0;i<NV;i++)if(V[i].gate&&V[i].note==n)g=1;return g;}
@@ -438,8 +466,8 @@ EXPORT(sf_job) i32 sf_job(void){i32 i;if(bootplay||bootarm)return 0;            
  return 0;}
 #define PUT(x,n) {const u8*q_=(const u8*)(x);i32 j_;for(j_=0;j_<(i32)(n);j_++)*o++=q_[j_];}
 #define GET(x,n) {u8*q_=(u8*)(x);i32 j_;for(j_=0;j_<(i32)(n);j_++)q_[j_]=*o++;}
-EXPORT(sf_pack) i32 sf_pack(u8*o){u8*a=o;i32 i;u8 h[6]={'S','F','L','1',NP,(u8)qi};i16 w[3];w[0]=(i16)looplen;w[1]=(i16)nlev;w[2]=(i16)cur;PUT(h,6)PUT(w,6)PUT(&trimg,4)PUT(P,NP)
- for(i=0;i<4;i++){u8 b[4]={LY[i].on,LY[i].vol,LY[i].kit,LY[i].seq};PUT(b,4)PUT(&LY[i].snd,2)PUT(&LY[i].g,4)PUT(LY[i].p,NP)}
+EXPORT(sf_pack) i32 sf_pack(u8*o){u8*a=o;i32 i;u8 h[6]={'S','F','L','1',NP,(u8)qi};i16 w[3];w[0]=(i16)looplen;w[1]=(i16)nlev;w[2]=(i16)EXT(cur);PUT(h,6)PUT(w,6)PUT(&trimg,4)PUT(P,NP)
+ for(i=0;i<4;i++){u8 b[4]={LY[i].on,LY[i].vol,LY[i].kit,LY[i].seq};i16 e=(i16)EXT(LY[i].snd);PUT(b,4)PUT(&e,2)PUT(&LY[i].g,4)PUT(LY[i].p,NP)}
  for(i=0;i<nlev;i++){PUT(&lev[i].raw,2)PUT(&lev[i].len,2)PUT(&lev[i].n,1){u8 v=lev[i].v&127;PUT(&v,1)}}return (i32)(o-a);}
 EXPORT(sf_kept) void sf_kept(i32 slot,i32 ok){char t[4];i32 loud=lsave==2;lsave=0;if(!ok){say("LOOP","NOT KEPT");return;}lused|=(u8)(1<<slot);if(lcur>=8)lcur=8+slot;ldirty=0;if(loud||!msgt||lwant<0){num(slot+1,t);say("KEPT AS LOOP",t);}}
 EXPORT(sf_gone) void sf_gone(i32 slot){lused&=(u8)~(1<<slot);lerase=-1;}
@@ -447,11 +475,11 @@ EXPORT(sf_unpack) void sf_unpack(const u8*o,i32 n){i32 i,was=play,ok=n>=16+NP&&o
  if(ok){const u8*k=o+6;i16 c=(i16)(k[2]|k[3]<<8);ok=c>0&&c<=LMAX&&n==16+NP+4*(10+NP)+c*6;}
  if(!ok){if(slot>=8)lused&=(u8)~(1<<(slot-8));say("LOOP","CAN'T READ IT");return;}
  play=0;all_off();lay_wipe();qi=o[5];o+=6;GET(w,6)GET(&trimg,4)GET(P,NP)
- cur=w[2]<0||w[2]>KIT?0:w[2];bank=cur<NS?BKOF(cur):BANKS;arpon=0;if(!P[ARPM]||P[ARPM]>8)P[ARPM]=1;for(i=0;i<NP;i++)if(P[i]>127&&i!=TEMPO)P[i]=127;if(P[TEMPO]<50||P[TEMPO]>200)P[TEMPO]=120;if(P[WAVE]>6)P[WAVE]=0;if(P[MODE]>2)P[MODE]=0;
- for(i=0;i<4;i++){u8 b[4];GET(b,4)GET(&LY[i].snd,2)GET(&LY[i].g,4)GET(LY[i].p,NP)LY[i].on=b[0]&1;LY[i].vol=b[1]&127;LY[i].kit=b[2]&1;LY[i].seq=b[3];if(b[3]>lseq)lseq=b[3];LY[i].lf=0;if(LY[i].snd<0||LY[i].snd>KIT)LY[i].snd=0;if(!(LY[i].g>0&&LY[i].g<8))LY[i].g=1;if(LY[i].p[WAVE]>6)LY[i].p[WAVE]=0;if(LY[i].p[MODE]>2)LY[i].p[MODE]=0;}
+ cur=w[2]<0?0:INT(w[2]);bank=cur<NS?BKOF(cur):BANKS;arpon=0;if(!P[ARPM]||P[ARPM]>8)P[ARPM]=1;for(i=0;i<NP;i++)if(P[i]>127&&i!=TEMPO)P[i]=127;if(P[TEMPO]<50||P[TEMPO]>200)P[TEMPO]=120;if(P[WAVE]>6)P[WAVE]=0;if(P[MODE]>2)P[MODE]=0;
+ for(i=0;i<4;i++){u8 b[4];GET(b,4)GET(&LY[i].snd,2)GET(&LY[i].g,4)GET(LY[i].p,NP)LY[i].on=b[0]&1;LY[i].vol=b[1]&127;LY[i].kit=b[2]&1;LY[i].seq=b[3];if(b[3]>lseq)lseq=b[3];LY[i].lf=0;LY[i].snd=(i16)(LY[i].snd<0?0:INT(LY[i].snd));if(!(LY[i].g>0&&LY[i].g<8))LY[i].g=1;if(LY[i].p[WAVE]>6)LY[i].p[WAVE]=0;if(LY[i].p[MODE]>2)LY[i].p[MODE]=0;}
  nlev=w[1];for(i=0;i<nlev;i++){GET(&lev[i].raw,2)GET(&lev[i].len,2)GET(&lev[i].n,1)GET(&lev[i].v,1)lev[i].n&=127;}
  looplen=w[0]<TPQ*4?TPQ*4:w[0];ltick=0;lfr=0;requant();loopi=0;lcur=slot<8?LNEW:slot;ldirty=0;play=was==1;}
-EXPORT(sf_loop) i32 sf_loop(i32 w){if(w==3)return lcur;if(w==17)return ldirty;if(w==18)return ledit&&page==7;return w==0?nlev:w==1?looplen:w==2?ltick:w<8?LY[w-4].on*(1+LY[w-4].snd):w<16?vown[w-8]*V[w-8].gate:0;}
+EXPORT(sf_loop) i32 sf_loop(i32 w){if(w==3)return lcur;if(w==17)return ldirty;if(w==18)return ledit&&page==7;return w==0?nlev:w==1?looplen:w==2?ltick:w<8?LY[w-4].on*(1+EXT(LY[w-4].snd)):w<16?vown[w-8]*V[w-8].gate:0;}
 EXPORT(sf_user) u8*sf_user(void){return &user[0][0];}
 EXPORT(sf_scope) i16*sf_scope(void){return scope;}
 EXPORT(sf_see) void sf_see(i32 n,i32 v,i32 lv){if(v)note_in(n,v);level=lv*0.001f;}

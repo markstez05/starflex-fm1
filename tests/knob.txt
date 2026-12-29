@@ -19,6 +19,9 @@ wait 60
 expect sound 49
 shot last.png
 turn PRESET 1
+wait 60
+expect sound 109
+turn PRESET 4
 wait 1200
 expect sound 50
 expect tempo 120
@@ -26,5 +29,5 @@ expect play 2
 shot next.png
 turn PRESET -1
 wait 60
-expect sound 49
+expect sound 112
 expect play 2
