@@ -12,6 +12,7 @@ static settings_t sfx_set;
 static volatile uint8_t sfx_quiet;          /* the flash is being written, or an update runs */
 static uint32_t sfx_keys, sfx_btn;
 static uint8_t sfx_knote[NKEYS];
+static uint8_t sfx_kout[NKEYS];
 static float sfx_gain;
 static uint32_t sfx_opts, sfx_opts_at;
 
@@ -69,6 +70,8 @@ static void midi_in(void)
             sf_event(SF_KEY, (int)d1, 0);
         else if (st == 0xC0u && d1 < 121u)
             sf_event(SF_LOAD, (int)d1, 0);
+        else if (st == 0xD0u)           /* pressure from the computer */
+            sf_event(SF_PRESS, (int)d1, 0);
     }
 }
 
@@ -131,10 +134,31 @@ static void input(void)
             uint32_t v = touch_vel(k);
             sfx_knote[k] = (uint8_t)(53 + (int32_t)k + 12 * sf_get(6));
             ev(SF_KEY, sfx_knote[k], (int)(v ? v : 1u));
-            plat_midi_send(0x09u | 0x90u << 8 | (uint32_t)sfx_knote[k] << 16 | v << 24, TO_USB);
+            sfx_kout[k] = (uint8_t)sf_plays(sfx_knote[k]);      /* the computer gets the note you hear */
+            plat_midi_send(0x09u | 0x90u << 8 | (uint32_t)sfx_kout[k] << 16 | (v ? v : 1u) << 24, TO_USB);
         } else if (!(keys & bit) && (sfx_keys & bit)) {
             ev(SF_KEY, sfx_knote[k], 0);
-            plat_midi_send(0x08u | 0x80u << 8 | (uint32_t)sfx_knote[k] << 16, TO_USB);
+            plat_midi_send(0x08u | 0x80u << 8 | (uint32_t)sfx_kout[k] << 16, TO_USB);
+        }
+    }
+    {   /* pressing harder: the key that is leaned on most speaks for all of them */
+        static uint32_t was;
+        static int sens = 5;
+        uint32_t p = 0, q;
+        if (sf_get(12) != sens) {
+            sens = sf_get(12);
+            touch_sens(sens - 5);
+        }
+        for (k = 0; k < NKEYS; k++)
+            if ((keys >> k & 1u) && (q = touch_pressure(k)) > p)
+                p = q;
+        p = p < 8u ? 0u : p;
+        if (p != was) {
+            ev(SF_PRESS, (int)p, 0);
+            if (!p || p > was + 2u || p + 2u < was) {
+                plat_midi_send(0x0Du | 0xD0u << 8 | p << 16, TO_USB);
+                was = p;
+            }
         }
     }
     for (k = 0; k < NB; k++)            /* plat.h's button order is the synth's */
@@ -153,10 +177,10 @@ static void input(void)
     sfx_keys = keys;
     sfx_btn = btn;
     {   /* lights: the page, and what is running */
-        static const uint8_t PG[7] = {B_HOME, B_FX, B_ENV, B_LFO, B_EDIT, B_GLO, B_GLO};
+        static const uint8_t PG[9] = {B_HOME, B_FX, B_ENV, B_LFO, B_EDIT, B_GLO, B_GLO, B_HOME, B_GLO};
         uint32_t lk = keys;
         int o = 53 + 12 * sf_get(6);
-        lit = btn | 1u << PG[sf_get(1) % 7];
+        lit = btn | 1u << PG[sf_get(1) % 9];
         if (sf_loop(18)) lit |= 1u << B_EDIT;
         if (sf_get(2)) lit |= 1u << B_ARP;
         if (sf_get(3)) lit |= 1u << B_SEQ;
@@ -275,6 +299,10 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "rec")) *got = sf_get(5);
     else if (!strcmp(what, "layers")) *got = (sf_loop(4) != 0) + (sf_loop(5) != 0) + (sf_loop(6) != 0) + (sf_loop(7) != 0);
     else if (!strcmp(what, "song")) *got = sf_song();
+    else if (!strcmp(what, "learn")) *got = sf_get(13);
+    else if (!strcmp(what, "learned")) *got = sf_get(14);
+    else if (!strcmp(what, "press")) *got = sf_get(16) > 60;
+    else if (!strcmp(what, "plays")) *got = sf_plays(54);
     else if (!strcmp(what, "saved")) *got = sf_get(200) != 0;
     else return 0;
     return 1;

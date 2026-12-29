@@ -10,6 +10,7 @@ void sf_init(void);
 void sf_event(int e, int a, int b);
 int sf_get(int w);
 int sf_held(int n);
+int sf_plays(int n);                    /* the note a key plays: another one in SONG KEY, or while you learn a riff */
 unsigned char *sf_user(void);
 float *sf_out(int c);
 void sf_render(int n);
@@ -43,4 +44,4 @@ void sf_flip(void);                     /* draw the next picture in the other bu
 void sf_fps(int n);                     /* pictures a second, for the GLO page */
 void sf_fps(int n);                     /* pictures a second, for the GLO page */
 int sf_cap(void);
-enum { SF_KEY, SF_KNOB, SF_BTN, SF_LOAD, SF_VOL, SF_SETP, SF_USER };
+enum { SF_KEY, SF_KNOB, SF_BTN, SF_LOAD, SF_VOL, SF_SETP, SF_USER, SF_PRESS };

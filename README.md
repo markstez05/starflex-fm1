@@ -12,6 +12,9 @@ A synth firmware built around the album [ST@R•FL€X](https://open.spotify.com
 - A loop with four layers, each with its own sound and level, on a page of its own. Quantize can be changed afterwards
 - A demo of every song on that page, taken apart into its layers, and room to keep eight loops of your own
 - Press PLAY for a loop from the track you're on, and play over it
+- Song key: every key you press lands in the key of the track you're on
+- Learn the riff: the next key lights up, and the song waits until you hit it
+- Press harder on a held key to open the filter, add vibrato, or both
 - A different song starts it up each time
 - Every track has its own scene, and your notes drive it
 - The effects run on the second core. If a unit can't run it, everything falls back to one
@@ -37,7 +40,8 @@ If the FM-1 waits at UPDATING 0%, unplug the USB cable, try another port on the 
 | SEQ | Hold |
 | SAVE | Keep a sound in one of eight logs. On the loop page, keep the loop |
 | EDIT, on the loop page | Change the voice of the layer you touched last. PRESETS goes through them |
-| FX, ENV, LFO, EDIT, GLO | Four new jobs for the four knobs. GLO twice opens the ship's settings |
+| FX, ENV, LFO, EDIT, GLO | Four new jobs for the four knobs. GLO again opens JAM, and once more the ship's settings |
+| JAM: KNOB 1–4 | Song key (all of it, or five notes), Learn the riff, what pressing harder does, how light a touch it takes |
 
 There are a few things we're not telling you about.
 

@@ -1,0 +1,49 @@
+wait 9500
+tap GLO
+wait 60
+tap GLO
+wait 60
+expect page 8
+turn K1 1
+wait 60
+shot jam.png
+key 1 down 100 0
+wait 60
+expect plays 54
+key 1 up
+tap SEL
+wait 60
+tap SEL
+wait 60
+key 1 down 100 90
+wait 900
+expect press 1
+key 1 up
+wait 400
+expect press 0
+turn K2 1
+wait 2500
+expect page 0
+expect learn 1
+expect play 2
+shot learn.png
+key 13 down 100 0
+wait 100
+key 13 up
+wait 200
+expect learned 1
+tap PLAY
+wait 60
+expect learn 0
+expect play 0
+wait 2500
+reboot
+wait 9500
+tap GLO
+wait 60
+tap GLO
+wait 60
+key 6 down 100 0
+wait 60
+key 6 up
+shot kept.png
