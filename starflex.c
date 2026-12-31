@@ -24,13 +24,13 @@ static u32 rs=0x1234567;static inline u32 rnd(void){rs^=rs<<13;rs^=rs>>17;rs^=rs
 static inline float rndf(void){return (float)(i32)rnd()*(1.0f/2147483648.0f);}
 
 /* --------------------------------------------------------------- sounds */
-enum{WAVE,MIX2,SEMI2,DET,SUB,NOIS,CUT,RES,FENV,FDEC,ATK,DEC,SUS,REL,LRATE,LCUT,LPIT,DRV,CHO,DTIM,DFB,DMIX,REV,MODE,GLI,FMI,ARPM,TEMPO,NP};
+enum{WAVE,MIX2,SEMI2,DET,SUB,NOIS,CUT,RES,FENV,FDEC,ATK,DEC,SUS,REL,LRATE,LCUT,LPIT,DRV,CHO,DTIM,DFB,DMIX,REV,MODE,GLI,FMI,ARPM,TEMPO,WID,FAT,NP};   /* WID: how far left and right it reaches. FAT: ummph */
 enum{SAW,PUL,TRI,SUP,FMS,ORG,VOX};              /* oscillator models */
 enum{POLY,MONO,UNI};
 typedef struct{const char*n;u8 p[NP];}snd_t;
 #define BANKS 8
 #define PER 10
-#define SFVER "1.5.0"
+#define SFVER "1.6.0"
 #define CHM 0.350f
 #define CHB 40                               /* choir and drum levels: boot songs, then loops */
 #define DGB 1.150f
@@ -50,121 +50,121 @@ static const unsigned char XB[22]={0,0,0,0,2,2,3,3,3,3,4,4,4,4,6,6,6,6,7,7,7,7};
 static const char*const BANKN[BANKS+1]={"ABOUT LAST NIGHT","FIRST FLIGHT","MONSTRO","REBOOT & RECREWT","F.I.L.E.X.","GOING HOME","BIRTH OF A STAR","RmR","YOUR LOG"};
 /*            wav mix sem det sub noi cut res fen fdc atk dec sus rel lrt lcu lpi drv cho dtm dfb dmx rev mod gli fmi arp tmp */
 static const snd_t SND[NS]={
-{"NIGHT PRIOR",  {SUP, 70,64,38, 30, 0, 62,20,40,58, 22,70,90,62, 40, 8, 4,18,70,3,50,30,52,POLY, 0, 0,0,104}},
-{"THE TOAST",    {PUL, 60,76,14,  0, 0, 58,34,60,38,  0,52,20,44, 50, 0, 6,20,64,2,48,34,36,POLY, 0, 0,0,112}},
-{"RUSTED BASS",  {SAW, 80,52,10, 90, 0, 34,40,58,40,  0,58,60,24, 40, 0, 0,64,10,2,30, 6,10,MONO,18, 0,0,112}},
-{"PREFLIGHT",    {TRI, 50,83, 8,  0, 4, 80,10,20,40,  2,50,30,56, 60, 0, 8, 8,60,3,58,46,50,POLY, 0, 0,0,104}},
-{"HANGAR KEYS",  {FMS, 40,76, 8, 20, 0, 90, 0,10,40,  0,66,36,52, 44, 0, 0,14,56,3,40,22,40,POLY, 0,46,0,104}},
-{"FULL POWNER",  {SUP, 90,76,54, 40, 6, 92,14,20,50,  0,60,100,40,60, 0, 4,58,50,2,46,28,34,UNI, 10, 0,0,120}},
-{"LAST CALL",{PUL,63,71,29,32,1,90,16,63,36,0,48,30,28,40,0,0,20,60,2,44,26,24,POLY,0,0,0,112}},
-{"GARAGE BASS",{SAW,70,57,16,92,0,44,30,50,44,0,60,70,26,40,0,0,54,16,2,20,4,8,MONO,12,0,0,112}},
-{"NEON SPILL",{PUL,62,64,14,24,7,102,30,45,50,2,60,90,36,70,0,14,56,56,3,50,34,34,MONO,40,0,0,112}},
-{"BIG TALK",{SUP,91,76,37,50,1,46,26,74,40,0,54,50,26,50,0,0,62,40,2,40,20,24,POLY,0,0,0,112}},
-{"FIRST LIGHT",  {SUP, 60,76,44,  0, 0, 74,18,30,64, 40,80,90,80, 30,14, 4, 8,72,3,60,40,72,POLY, 0, 0,0,116}},
-{"LAUNCH ARP",   {SAW, 70,76,12, 20, 0, 60,44,58,34,  0,42,10,34, 30,18, 0,26,50,3,62,48,40,POLY, 0, 0,3,124}},
-{"THRUSTERS",    {PUL, 80,57,20, 80,30, 44,30,50,60,  8,70,90,50, 24,20, 0,70,20,2,30,10,30,MONO,26, 0,0,116}},
-{"SUNRISE GATE", {SUP, 80,71,46,  0, 0, 82,20,20,40,  0,50,70,30, 30,10, 0,20,66,3,56,38,56,POLY, 0, 0,6,124}},
-{"HERO LEAD",    {SAW, 90,64,22,  0, 0, 88,24,30,54,  2,60,100,40, 70, 0,14,54,44,3,54,40,40,MONO,34, 0,0,120}},
-{"STARBOARD",    {PUL, 64,76,16, 30, 0, 66,36,40,46,  0,54,40,40, 54, 0, 4,30,58,2,50,30,34,POLY, 0, 0,2,124}},
-{"WINDOW SEAT",{TRI,52,83,1,0,0,81,30,16,34,0,50,14,50,40,0,4,40,54,3,64,48,54,POLY,0,0,0,120}},
-{"DEEP BURN",{SAW,80,52,20,124,0,26,8,40,60,4,70,100,40,30,10,0,14,20,2,20,4,14,MONO,20,0,0,120}},
-{"FULL CLIMB",{SUP,96,76,34,26,0,106,13,48,70,10,70,110,50,36,0,2,65,60,3,50,34,44,POLY,0,0,0,120}},
-{"CABIN GLOW",{ORG,43,76,40,2,16,88,26,14,60,30,80,100,80,24,8,6,34,80,3,54,32,70,POLY,0,0,0,120}},
-{"THE MASS",     {SUP, 90,52,70,110,10, 30,58,30,80,  6,80,110,50, 14,40, 0,104,10,2,30,10,30,UNI,20, 0,0, 92}},
-{"INK GROWL",    {PUL,100,57,30,100, 8, 32,76,40,60,  0,70,100,24, 62,58, 0,110, 0,2,20, 4,12,MONO,24, 0,0, 92}},
-{"TENDRILS",     {FMS, 80,70,30, 20, 6, 60,40,30,80, 50,90,80,86, 10,40,10,40,40,3,70,50,80,POLY,20,90,0, 92}},
-{"RED UNDER",    {SAW, 70,52,30, 60, 4, 26,60,70,90, 60,90,90,80, 12,24, 0,50,40,3,50,24,70,POLY, 0, 0,0, 92}},
-{"ALARM",        {PUL, 80,70, 6,  0, 0, 80,60,20,30,  0,40,80,20,100, 0,60,86, 0,2,60,44,40,MONO, 0, 0,8,138}},
-{"IMPACT",       {SAW, 90,52,40,120,50, 40,50,90,34,  0,56, 0,40, 30, 0, 0,118, 0,2,36,14,60,MONO, 0, 0,0, 92}},
-{"BELLY",{TRI,49,52,15,127,0,34,45,20,50,4,70,110,34,20,14,0,94,0,2,20,0,14,MONO,30,0,0,92}},
-{"LULLABY",{FMS,67,83,26,24,14,86,17,25,40,0,70,0,80,24,0,12,0,50,3,66,50,88,POLY,0,70,0,92}},
-{"TEETH",{PUL,104,57,27,71,17,80,88,70,40,0,56,70,24,80,30,4,127,10,2,40,18,20,MONO,16,0,0,92}},
-{"HULL BREACH",{SUP,94,58,84,80,64,76,42,99,80,10,90,100,60,40,40,20,125,20,3,60,34,60,POLY,0,0,0,92}},
-{"FLORA",        {FMS, 60,83,10,  0, 0, 80,10,20,40,  0,64, 0,70, 40, 0, 4, 4,60,3,62,50,72,POLY, 0,60,0,100}},
-{"HULL CHIMES",  {FMS, 70,95, 6,  0, 0,100, 0, 0,40,  0,74, 0,84, 30, 0, 0, 0,40,3,58,44,84,POLY, 0,96,0,100}},
-{"SPARK",        {TRI, 60,88, 6,  0, 0, 70,40,50,30,  0,44, 0,50, 60, 0,10, 6,60,3,66,56,60,POLY, 0, 0,1,112}},
-{"TAPE REELS",   {ORG, 50,76,20,  0,10, 60,16,10,40, 12,60,90,60, 22, 8,22,24,70,3,44,24,48,POLY, 0, 0,0,100}},
-{"ROOTWORK",     {PUL, 60,59,16, 60, 6, 40,56,60,38,  0,50,10,40, 40,10, 0,36,40,3,56,36,40,POLY, 0, 0,4,108}},
-{"REBUILD",      {SAW, 80,76,18, 40, 0, 50,48,66,36,  0,46,30,30, 36,10, 0,44,40,2,50,30,30,POLY, 0, 0,3,118}},
-{"SPARE PARTS",{PUL,69,64,13,47,3,72,52,72,30,0,38,10,24,40,0,0,50,30,2,50,30,26,POLY,0,0,3,120}},
-{"BILGE PUMP",{SAW,94,52,26,101,1,31,43,65,40,0,46,40,24,56,30,0,49,0,2,40,14,10,MONO,10,0,0,120}},
-{"BACK ONLINE",{SUP,118,71,54,46,19,90,48,83,60,2,70,100,40,40,0,0,102,50,3,50,30,36,POLY,0,0,0,120}},
-{"LOOSE WIRE",{FMS,86,64,23,16,16,89,51,45,30,0,40,30,20,100,40,6,111,10,1,56,34,24,MONO,8,90,0,120}},
-{"FILE X, SIR?", {SUP,100,76,60, 50, 8, 90,30,20,40,  0,50,110,36, 74, 0, 8,96,30,2,54,36,34,UNI, 22, 0,0,132}},
-{"FLUX LEAD",    {SAW,100,71,14,  0, 4, 72,64,50,50,  0,56,100,34, 78, 0,16,100,20,2,60,42,30,MONO,30, 0,0,132}},
-{"LUMINAL",      {SUP, 80,76,50,  0, 0, 78,34,40,34,  0,46,40,34, 40,20, 0,50,56,2,60,44,40,POLY, 0, 0,5,132}},
-{"DISCHARGE",    {PUL,100,64,50, 90,20, 46,80,80,44,  0,54,60,30, 90,30, 0,120, 0,2,40,16,24,MONO,14, 0,0,132}},
-{"BOSS BASS",    {SAW,100,52,20,110, 0, 30,66,76,36,  0,46,40,20, 40, 0, 0,100, 0,2,30, 8,10,MONO,10, 0,0,132}},
-{"OVERLOAD",     {FMS,100,57,40, 60,20, 90,20,10,40,  0,50,110,30, 60,20,10,120,10,2,50,30,40,UNI, 10,110,0,132}},
-{"REACTOR",{SAW,118,52,20,127,11,50,53,80,40,0,48,60,20,70,20,0,101,10,2,30,10,10,MONO,10,0,0,120}},
-{"DUEL",{SAW,99,76,27,24,6,87,44,32,50,0,60,110,30,76,0,16,110,34,2,56,38,28,MONO,24,0,0,120}},
-{"HOLD FIRE",{SUP,69,83,51,0,0,99,21,13,90,40,90,110,90,30,14,6,46,70,3,64,44,70,POLY,0,0,0,120}},
-{"COOLANT",{PUL,71,64,27,75,12,60,71,43,34,0,44,20,24,60,20,0,86,40,1,50,30,24,POLY,0,0,5,120}},
-{"(NOT)",        {TRI, 60,76,12, 20, 6, 58,10,20,60, 30,80,90,80, 24, 6, 8, 4,72,3,56,36,84,POLY, 0, 0,0, 84}},
-{"DRIFT CHOIR",  {ORG, 90,71,40,  0,14, 52,20,20,80, 64,90,110,96, 16,14,10, 4,90,3,60,34,96,POLY, 0, 0,0, 84}},
-{"COLD PIANO",   {FMS, 30,76, 4, 20, 2, 76, 0,20,50,  0,80, 0,64, 30, 0, 0, 8,40,3,40,20,72,POLY, 0,30,0, 84}},
-{"ENGINE TRY",   {PUL, 80,54,30, 90,40, 28,60,50,40,  4,50,50,30, 34,50, 0,84,20,2,56,30,50,MONO,20, 0,6, 96}},
-{"THE LIFT",     {SUP,100,71,60, 40, 4, 70,20,40,90, 46,90,110,86, 20,16, 4,24,80,3,60,40,80,POLY, 0, 0,0, 96}},
-{"HOMESICK",     {SAW, 80,64,20,  0, 0, 64,24,30,60, 16,70,100,60, 66, 0,16,20,70,3,62,46,70,MONO,50, 0,0, 84}},
-{"WARM HULL",{TRI,74,64,2,22,16,80,28,44,70,20,80,100,70,24,8,4,28,70,3,50,30,60,POLY,0,0,0,84}},
-{"UNDERTOW",{TRI,30,52,2,127,14,36,16,18,60,8,80,110,50,16,16,0,47,10,2,20,0,20,MONO,40,0,0,84}},
-{"ALONE OUT HERE",{ORG,22,76,30,18,16,84,17,30,60,24,80,100,90,40,0,14,16,60,3,60,40,96,MONO,60,0,0,84}},
-{"KEY CHANGE",{SUP,100,76,75,29,10,89,27,70,80,20,80,120,70,30,8,4,82,80,3,60,40,70,POLY,0,0,0,96}},
-{"NEW LIGHT",    {FMS, 80,83,12,  0, 0, 90, 0,10,60, 20,80,60,96, 24, 6, 4, 0,80,3,66,50,100,POLY,0,40,0, 90}},
-{"NESTED",       {TRI, 80,76, 4,  0, 0, 90, 6,10,40,  0,60,20,80, 30, 0, 0, 0,50,3,74,60,90,POLY, 0, 0,7,108}},
-{"COLLAPSE",     {SUP, 90,52,80, 80,30, 24,50,20,90, 80,99,110,110, 6,60, 6,40,80,3,70,40,110,POLY,0, 0,0, 90}},
-{"SILENT CORE",  {ORG, 60,83,10,  0, 0, 44,10,10,80, 70,90,110,104,10, 8, 4, 0,80,3,60,30,110,POLY,0, 0,0, 90}},
-{"GLASS DUST",   {FMS, 90,100,20, 0, 6,110, 0, 0,40,  0,60, 0,90, 40, 0, 4, 0,60,3,76,64,104,POLY,0,80,5,100}},
-{"IGNITION",     {SUP,100,76,64, 50,10, 40,40,90,110,50,90,120,90, 14,10, 2,40,80,3,64,44,90,UNI,  0, 0,0,108}},
-{"LAST SPARK",{FMS,54,95,15,24,14,74,17,0,30,0,60,0,80,50,0,6,26,50,3,76,60,96,POLY,0,50,8,100}},
-{"GRAVITY WELL",{SUP,93,52,27,92,14,58,19,50,90,50,90,120,96,10,24,2,53,70,3,56,30,90,POLY,0,0,0,90}},
-{"SLOW BLOOM",{SAW,82,76,24,19,12,72,0,79,110,60,96,110,96,16,10,4,25,80,3,60,40,90,POLY,0,0,0,90}},
-{"HEAVY LIGHT",{ORG,74,64,37,56,4,76,28,0,60,30,80,110,80,20,10,4,56,60,3,50,30,80,POLY,0,0,0,90}},
-{"JUNK SKY",     {SAW,100,76,24, 60, 6, 66,50,60,30,  0,36,40,18, 40, 0, 0,112,10,2,30,12,16,POLY, 0, 0,0,122}},
-{"KNUCKLES",     {PUL,100,52,14,120, 4, 36,70,84,30,  0,40,20,16, 40, 0, 0,122, 0,2,20, 4, 6,MONO, 8, 0,0,122}},
-{"NEXT TIME",    {SUP,100,71,56, 30, 6, 84,24,30,30,  0,40,60,22, 40, 0, 0,80,40,2,50,30,30,POLY, 0, 0,6,128}},
-{"COORDINATES",  {TRI, 70,88, 6,  0, 0, 84,30,40,26,  0,34, 0,34, 60, 0, 0,30,30,3,64,50,40,POLY, 0, 0,5,136}},
-{"SIEGE",        {SAW,100,57,30,100,10, 38,76,70,34,  0,44,30,18, 50,20, 0,124, 0,2,30,10,14,MONO,12, 0,4,128}},
-{"SCARRED HULL", {FMS,100,52,30, 90,10, 64,30,40,36,  0,48,60,24, 40,10, 0,124, 0,2,36,14,20,MONO,10,120,0,122}},
-{"SCRAPYARD",{PUL,83,64,33,28,10,76,51,46,36,0,46,50,24,70,10,4,82,20,2,50,28,24,POLY,0,0,0,120}},
-{"RUST SLEEP",{SUP,94,52,44,124,15,48,28,30,90,40,90,110,80,12,30,4,86,40,3,50,26,70,POLY,0,0,0,120}},
-{"NEW PILOT",{SAW,87,76,11,24,14,76,52,59,44,0,56,100,34,72,0,14,86,40,2,54,36,30,MONO,28,0,0,120}},
-{"TRACTOR",{SAW,105,53,0,125,8,56,68,89,40,0,50,60,20,30,10,0,107,0,2,24,6,8,MONO,14,0,4,120}},
+{"NIGHT PRIOR",{SUP,70,64,38,30,0,62,20,40,58,22,70,90,62,40,8,4,18,70,3,50,30,52,POLY,0,0,0,104,70,30}},
+{"THE TOAST",{PUL,60,76,14,0,0,62,34,60,38,0,52,20,44,50,0,6,20,64,2,48,34,36,POLY,0,0,0,112,66,42}},
+{"RUSTED BASS",{SAW,96,52,10,90,0,46,40,66,40,0,58,60,24,40,0,0,82,10,2,30,6,10,MONO,18,0,0,112,24,96}},
+{"PREFLIGHT",{TRI,50,83,8,0,4,80,10,20,40,2,50,30,56,60,0,8,8,60,3,58,46,50,POLY,0,0,0,104,62,30}},
+{"HANGAR KEYS",{FMS,40,76,8,20,0,90,0,10,40,0,66,36,52,44,0,0,14,56,3,40,22,40,POLY,0,46,0,104,64,44}},
+{"FULL POWNER",{SUP,90,76,54,64,6,98,14,20,50,0,60,100,40,60,0,4,70,50,2,46,28,34,UNI,10,0,0,120,112,96}},
+{"LAST CALL",{PUL,63,71,29,32,1,90,16,63,36,0,48,30,28,40,0,0,20,60,2,44,26,24,POLY,0,0,0,112,66,46}},
+{"GARAGE BASS",{SAW,70,57,16,92,0,54,30,62,44,0,60,70,26,40,0,0,78,16,2,20,4,8,MONO,12,0,0,112,24,96}},
+{"NEON SPILL",{PUL,62,64,14,44,7,102,30,45,50,2,60,90,36,70,0,14,56,56,3,50,34,34,MONO,40,0,0,112,92,72}},
+{"BIG TALK",{SUP,91,76,37,66,1,54,26,74,40,0,54,50,26,50,0,0,62,40,2,40,20,24,POLY,0,0,0,112,84,72}},
+{"FIRST LIGHT",{SUP,60,76,44,0,0,74,18,30,64,40,80,90,80,30,14,4,8,72,3,60,40,72,POLY,0,0,0,116,84,34}},
+{"LAUNCH ARP",{SAW,70,76,12,34,0,60,44,58,34,0,42,10,34,30,18,0,26,50,3,62,48,40,POLY,0,0,3,124,84,58}},
+{"THRUSTERS",{PUL,80,57,20,80,30,54,30,50,60,8,70,90,50,24,20,0,80,20,2,30,10,30,MONO,26,0,0,116,40,92}},
+{"SUNRISE GATE",{SUP,80,71,46,22,0,82,20,20,40,0,50,70,30,30,10,0,20,66,3,56,38,56,POLY,0,0,6,124,94,56}},
+{"HERO LEAD",{SAW,90,64,22,40,0,88,24,30,54,2,60,100,40,70,0,14,54,44,3,54,40,40,MONO,34,0,0,120,100,86}},
+{"STARBOARD",{PUL,64,76,16,30,0,66,36,40,46,0,54,40,40,54,0,4,30,58,2,50,30,34,POLY,0,0,2,124,82,58}},
+{"WINDOW SEAT",{TRI,52,83,1,0,0,81,30,16,34,0,50,14,50,40,0,4,40,54,3,64,48,54,POLY,0,0,0,120,64,30}},
+{"DEEP BURN",{SAW,80,52,20,124,0,34,8,48,60,4,70,100,40,30,10,0,40,20,2,20,4,14,MONO,20,0,0,120,12,84}},
+{"FULL CLIMB",{SUP,96,76,34,44,0,106,13,48,70,10,70,110,50,36,0,2,65,60,3,50,34,44,POLY,0,0,0,120,112,84}},
+{"CABIN GLOW",{ORG,43,76,40,2,16,88,26,14,60,30,80,100,80,24,8,6,34,80,3,54,32,70,POLY,0,0,0,120,60,18}},
+{"THE MASS",{SUP,90,52,70,110,10,37,58,30,80,6,80,110,50,14,40,0,104,10,2,30,10,30,UNI,20,0,0,92,74,92}},
+{"INK GROWL",{PUL,100,57,30,100,8,44,76,40,60,0,70,100,24,62,58,0,110,0,2,20,4,12,MONO,24,0,0,92,30,92}},
+{"TENDRILS",{FMS,80,70,30,20,6,60,40,30,80,50,90,80,86,10,40,10,40,40,3,70,50,80,POLY,20,90,0,92,76,44}},
+{"RED UNDER",{SAW,70,52,30,60,4,32,60,70,90,60,90,90,80,12,24,0,50,40,3,50,24,70,POLY,0,0,0,92,70,52}},
+{"ALARM",{PUL,80,70,6,30,0,80,60,20,30,0,40,80,20,100,0,60,86,0,2,60,44,40,MONO,0,0,8,138,76,76}},
+{"IMPACT",{SAW,90,52,40,120,50,50,50,90,34,0,56,0,40,30,0,0,118,0,2,36,14,60,MONO,0,0,0,92,66,88}},
+{"BELLY",{TRI,49,52,15,127,0,50,45,34,50,4,70,110,34,20,14,0,108,0,2,20,0,14,MONO,30,0,0,92,16,88}},
+{"LULLABY",{FMS,67,83,26,24,14,86,17,25,40,0,70,0,80,24,0,12,0,50,3,66,50,88,POLY,0,70,0,92,56,12}},
+{"TEETH",{PUL,104,57,27,71,17,80,88,70,40,0,56,70,24,80,30,4,127,10,2,40,18,20,MONO,16,0,0,92,46,84}},
+{"HULL BREACH",{SUP,94,58,84,80,64,76,42,99,80,10,90,100,60,40,40,20,125,20,3,60,34,60,POLY,0,0,0,92,116,84}},
+{"FLORA",{FMS,60,83,10,0,0,80,10,20,40,0,64,0,70,40,0,4,4,60,3,62,50,72,POLY,0,60,0,100,64,24}},
+{"HULL CHIMES",{FMS,70,95,6,0,0,100,0,0,40,0,74,0,84,30,0,0,0,40,3,58,44,84,POLY,0,96,0,100,66,20}},
+{"SPARK",{TRI,60,88,6,0,0,70,40,50,30,0,44,0,50,60,0,10,6,60,3,66,56,60,POLY,0,0,1,112,60,24}},
+{"TAPE REELS",{ORG,50,76,20,0,10,60,16,10,40,12,60,90,60,22,8,22,24,70,3,44,24,48,POLY,0,0,0,100,52,34}},
+{"ROOTWORK",{PUL,60,59,16,60,6,48,56,60,38,0,50,10,40,40,10,0,36,40,3,56,36,40,POLY,0,0,4,108,66,66}},
+{"REBUILD",{SAW,80,76,18,52,0,50,48,66,36,0,46,30,30,36,10,0,44,40,2,50,30,30,POLY,0,0,3,118,82,72}},
+{"SPARE PARTS",{PUL,69,64,13,47,3,72,52,72,30,0,38,10,24,40,0,0,50,30,2,50,30,26,POLY,0,0,3,120,82,66}},
+{"BILGE PUMP",{SAW,94,52,26,101,1,44,43,72,40,0,46,40,24,56,30,0,74,0,2,40,14,10,MONO,10,0,0,120,24,96}},
+{"BACK ONLINE",{SUP,118,71,54,64,19,90,48,83,60,2,70,100,40,40,0,0,102,50,3,50,30,36,POLY,0,0,0,120,116,96}},
+{"LOOSE WIRE",{FMS,86,64,23,16,16,89,51,45,30,0,40,30,20,100,40,6,111,10,1,56,34,24,MONO,8,90,0,120,76,64}},
+{"FILE X, SIR?",{SUP,100,76,60,64,8,90,30,20,40,0,50,110,36,74,0,8,96,30,2,54,36,34,UNI,22,0,0,132,114,98}},
+{"FLUX LEAD",{SAW,100,71,14,40,4,72,64,50,50,0,56,100,34,78,0,16,100,20,2,60,42,30,MONO,30,0,0,132,100,92}},
+{"LUMINAL",{SUP,80,76,50,0,0,78,34,40,34,0,46,40,34,40,20,0,50,56,2,60,44,40,POLY,0,0,5,132,94,60}},
+{"DISCHARGE",{PUL,100,64,50,90,20,58,80,80,44,0,54,60,30,90,30,0,120,0,2,40,16,24,MONO,14,0,0,132,42,92}},
+{"BOSS BASS",{SAW,100,52,20,110,0,52,66,76,36,0,46,40,20,40,0,0,112,0,2,30,8,10,MONO,10,0,0,132,34,106}},
+{"OVERLOAD",{FMS,100,57,40,60,20,90,20,10,40,0,50,110,30,60,20,10,120,10,2,50,30,40,UNI,10,110,0,132,96,90}},
+{"REACTOR",{SAW,118,52,20,127,11,64,53,80,40,0,48,60,20,70,20,0,114,10,2,30,10,10,MONO,10,0,0,120,36,98}},
+{"DUEL",{SAW,99,76,27,44,6,87,44,32,50,0,60,110,30,76,0,16,110,34,2,56,38,28,MONO,24,0,0,120,98,90}},
+{"HOLD FIRE",{SUP,69,83,51,0,0,99,21,13,90,40,90,110,90,30,14,6,46,70,3,64,44,70,POLY,0,0,0,120,78,34}},
+{"COOLANT",{PUL,71,64,27,75,12,60,71,43,34,0,44,20,24,60,20,0,86,40,1,50,30,24,POLY,0,0,5,120,82,66}},
+{"(NOT)",{TRI,60,76,12,20,6,58,10,20,60,30,80,90,80,24,6,8,4,72,3,56,36,84,POLY,0,0,0,84,58,14}},
+{"DRIFT CHOIR",{ORG,90,71,40,0,14,52,20,20,80,64,90,110,96,16,14,10,4,90,3,60,34,96,POLY,0,0,0,84,44,8}},
+{"COLD PIANO",{FMS,30,76,4,20,2,76,0,20,50,0,80,0,64,30,0,0,8,40,3,40,20,72,POLY,0,30,0,84,48,18}},
+{"ENGINE TRY",{PUL,80,54,30,90,40,28,60,50,40,4,50,50,30,34,50,0,84,20,2,56,30,50,MONO,20,0,6,96,30,60}},
+{"THE LIFT",{SUP,100,71,60,52,4,70,20,40,90,46,90,110,86,20,16,4,24,80,3,60,40,80,POLY,0,0,0,96,98,54}},
+{"HOMESICK",{SAW,80,64,20,0,0,64,24,30,60,16,70,100,60,66,0,16,20,70,3,62,46,70,MONO,50,0,0,84,70,44}},
+{"WARM HULL",{TRI,74,64,2,22,16,80,28,44,70,20,80,100,70,24,8,4,28,70,3,50,30,60,POLY,0,0,0,84,64,36}},
+{"UNDERTOW",{TRI,30,52,2,127,14,46,16,18,60,8,80,110,50,16,16,0,62,10,2,20,0,20,MONO,40,0,0,84,10,74}},
+{"ALONE OUT HERE",{ORG,22,76,30,18,16,84,17,30,60,24,80,100,90,40,0,14,16,60,3,60,40,96,MONO,60,0,0,84,48,16}},
+{"KEY CHANGE",{SUP,100,76,75,48,10,89,27,70,80,20,80,120,70,30,8,4,82,80,3,60,40,70,POLY,0,0,0,96,112,84}},
+{"NEW LIGHT",{FMS,80,83,12,0,0,90,0,10,60,20,80,60,96,24,6,4,0,80,3,66,50,100,POLY,0,40,0,90,48,10}},
+{"NESTED",{TRI,80,76,4,0,0,90,6,10,40,0,60,20,80,30,0,0,0,50,3,74,60,90,POLY,0,0,7,108,52,14}},
+{"COLLAPSE",{SUP,90,52,80,80,30,29,50,20,90,80,99,110,110,6,60,6,40,80,3,70,40,110,POLY,0,0,0,90,78,54}},
+{"SILENT CORE",{ORG,60,83,10,0,0,44,10,10,80,70,90,110,104,10,8,4,0,80,3,60,30,110,POLY,0,0,0,90,36,8}},
+{"GLASS DUST",{FMS,90,100,20,0,6,110,0,0,40,0,60,0,90,40,0,4,0,60,3,76,64,104,POLY,0,80,5,100,52,8}},
+{"IGNITION",{SUP,100,76,64,50,10,50,40,90,110,50,90,120,90,14,10,2,40,80,3,64,44,90,UNI,0,0,0,108,110,82}},
+{"LAST SPARK",{FMS,54,95,15,24,14,74,17,0,30,0,60,0,80,50,0,6,26,50,3,76,60,96,POLY,0,50,8,100,46,12}},
+{"GRAVITY WELL",{SUP,93,52,27,92,14,58,19,50,90,50,90,120,96,10,24,2,53,70,3,56,30,90,POLY,0,0,0,90,80,50}},
+{"SLOW BLOOM",{SAW,82,76,24,19,12,72,0,79,110,60,96,110,96,16,10,4,25,80,3,60,40,90,POLY,0,0,0,90,66,34}},
+{"HEAVY LIGHT",{ORG,74,64,37,56,4,80,28,0,60,30,80,110,80,20,10,4,56,60,3,50,30,80,POLY,0,0,0,90,74,66}},
+{"JUNK SKY",{SAW,100,76,24,60,6,74,50,60,30,0,36,40,18,40,0,0,112,10,2,30,12,16,POLY,0,0,0,122,60,92}},
+{"KNUCKLES",{PUL,100,52,14,120,4,50,70,84,30,0,40,20,16,40,0,0,122,0,2,20,4,6,MONO,8,0,0,122,28,104}},
+{"NEXT TIME",{SUP,100,71,56,48,6,84,24,30,30,0,40,60,22,40,0,0,80,40,2,50,30,30,POLY,0,0,6,128,94,70}},
+{"COORDINATES",{TRI,70,88,6,0,0,84,30,40,26,0,34,0,34,60,0,0,30,30,3,64,50,40,POLY,0,0,5,136,60,34}},
+{"SIEGE",{SAW,100,57,30,100,10,46,76,70,34,0,44,30,18,50,20,0,124,0,2,30,10,14,MONO,12,0,4,128,42,98}},
+{"SCARRED HULL",{FMS,100,52,30,90,10,88,30,40,36,0,48,60,24,40,10,0,124,0,2,36,14,20,MONO,10,120,0,122,36,96}},
+{"SCRAPYARD",{PUL,83,64,33,44,10,76,51,46,36,0,46,50,24,70,10,4,82,20,2,50,28,24,POLY,0,0,0,120,88,84}},
+{"RUST SLEEP",{SUP,94,52,44,124,15,48,28,30,90,40,90,110,80,12,30,4,86,40,3,50,26,70,POLY,0,0,0,120,76,56}},
+{"NEW PILOT",{SAW,87,76,11,44,14,76,52,59,44,0,56,100,34,72,0,14,86,40,2,54,36,30,MONO,28,0,0,120,96,88}},
+{"TRACTOR",{SAW,105,53,0,125,8,56,68,89,40,0,50,60,20,30,10,0,107,0,2,24,6,8,MONO,14,0,4,120,40,92}},
 /* the choirs. FMI is the vowel: 0 ooh, 64 ohh, 127 aah. DET is how many people it sounds like, MIX2 the men an octave down */
-{"SUNRISE AAHS",{VOX, 34,52,70, 0, 3,104, 0, 0,60, 40,80,112,84, 40, 0, 0, 0,50,3,50,28,92,POLY, 0,118,0,120}},
-{"FIRST OOHS",  {VOX, 20,52,60, 0, 4, 96, 0, 0,60, 46,80,116,88, 36, 0, 0, 0,56,3,54,34,96,POLY, 0,  4,0,120}},
-{"DAWN OPERA",{VOX, 0,52, 0, 0, 2,112, 6, 0,60, 30,80,118,70,100, 0,58, 0,16,3,50,34,88,MONO,34,122,0,120}},
-{"ORBIT HYMN",{VOX,90,52,90, 0, 4,100, 0, 0,90, 58,90,116,94, 30, 0, 0, 0,70,3,56,34,112,POLY, 0, 72,0,120}},
-{"HOME CHOIR",  {VOX, 60,52,76, 0, 3,100, 0, 0,70, 44,80,112,86, 36, 0, 0, 0,56,3,56,40,96,POLY, 0,104,0, 84}},
-{"LOST OOHS",{VOX,0,52,34, 0, 9, 84, 0, 0,80, 62,90,104,96, 24, 0,16, 0,60,4,64,48,116,POLY, 0,  8,0, 84}},
-{"LAST ARIA",   {VOX,  0,52, 0, 0, 2,110, 6, 0,70, 36,80,116,78, 99, 0,64, 0,20,4,56,42,100,MONO,42, 96,0, 84}},
-{"KYRIE",       {VOX,110,52,84,20, 5, 92, 0, 0,80, 34,80,110,90, 30, 0, 0,14,60,3,50,30,104,POLY, 0, 88,0, 84}},
+{"SUNRISE AAHS",{VOX,34,52,70,0,3,104,0,0,60,40,80,112,84,40,0,0,0,50,3,50,28,92,POLY,0,118,0,120,44,12}},
+{"FIRST OOHS",{VOX,20,52,60,0,4,96,0,0,60,46,80,116,88,36,0,0,0,56,3,54,34,96,POLY,0,4,0,120,40,10}},
+{"DAWN OPERA",{VOX,0,52,0,0,2,112,6,0,60,30,80,118,70,100,0,58,0,16,3,50,34,88,MONO,34,122,0,120,30,14}},
+{"ORBIT HYMN",{VOX,90,52,90,0,4,100,0,0,90,58,90,116,94,30,0,0,0,70,3,56,34,112,POLY,0,72,0,120,46,12}},
+{"HOME CHOIR",{VOX,60,52,76,0,3,100,0,0,70,44,80,112,86,36,0,0,0,56,3,56,40,96,POLY,0,104,0,84,44,12}},
+{"LOST OOHS",{VOX,0,52,34,0,9,84,0,0,80,62,90,104,96,24,0,16,0,60,4,64,48,116,POLY,0,8,0,84,40,8}},
+{"LAST ARIA",{VOX,0,52,0,0,2,110,6,0,70,36,80,116,78,99,0,64,0,20,4,56,42,100,MONO,42,96,0,84,30,14}},
+{"KYRIE",{VOX,110,52,84,20,5,92,0,0,80,34,80,110,90,30,0,0,14,60,3,50,30,104,POLY,0,88,0,84,48,16}},
 /* two for Monstro, in tune with chords: a clawing lead and a bass that can leap octaves */
-{"CLAWS",       {SAW, 90,52,26,20, 6, 92,34,46,34, 0,54,64,24, 60, 0, 0,92,22,2,30,18,24,POLY, 0,  0,0, 92}},
-{"PROWL",       {SAW,104,52,18,64, 4, 48,40,60,40, 0,58,84,16, 40, 0, 0,78, 6,2,20, 4, 8,MONO, 8,  0,0, 92}},
+{"CLAWS",{SAW,90,52,26,44,6,92,34,46,34,0,54,64,24,60,0,0,92,22,2,30,18,24,POLY,0,0,0,92,96,88}},
+{"PROWL",{SAW,104,52,18,64,4,62,40,60,40,0,58,84,16,40,0,0,94,6,2,20,4,8,MONO,8,0,0,92,30,96}},
 /* 1.5: four more each for the tracks that had ten, two for Monstro. Leads that carry, basses that crunch, basses that go low */
-{"BAR LIGHTS",  {PUL, 96,76,30, 40, 2, 98,34,26,50,  0,60,112,36, 74, 0,12,70,46,3,52,34,30,UNI, 16, 0,0,120}},
-{"LAST ONE IN", {SUP,100,57,36, 60, 4, 86,30,44,46,  0,56,104,32, 68, 0,10,92,30,2,46,30,26,MONO,26, 0,0,120}},
-{"GRAVEL",      {PUL,108,57,24, 90,40, 78,62,60,34,  0,50, 60,18, 40, 0, 0,127, 0,2,20, 6, 8,MONO, 8, 0,0,120}},
-{"SUBFLOOR",    {FMS, 20,52, 2,127, 0, 52, 0,40,26,  0,56, 70,22, 20, 0, 0,30, 0,2,20, 0, 6,MONO, 8,34,0,120}},
-{"WAR CRY",     {SAW,110,57,40, 70, 8, 74,56,48,50,  2,60,110,38, 82, 0,20,122,18,2,46,30,34,UNI, 24, 0,0, 92}},
-{"THE DEEP",    {PUL, 64,52,14,127,10, 26,60,30,80,  4,80,116,36, 12,40, 0,96, 0,2,20, 0,16,MONO,34, 0,0, 92}},
-{"JUMPSTART",   {SAW,112,71,18, 40, 6, 90,46,40,34,  0,54,104,28, 80, 0,10,112,20,2,48,32,24,MONO,18, 0,0,120}},
-{"SECOND WIND", {SUP,110,76,58, 50, 0,104,18,30,60,  4,64,116,46, 64, 0, 8,60,56,3,54,38,44,UNI, 12, 0,0,120}},
-{"ANGLE GRIND", {FMS,112,57,40, 80,44, 96,40,30,36,  0,50, 70,20, 64,16, 0,127, 0,2,20, 8,10,MONO, 6,127,0,120}},
-{"KEEL",        {TRI, 70,52, 4,120, 0, 62,24,20,50,  0,70,104,28, 16, 0, 0,92, 6,2,20, 0, 6,MONO,16, 0,0,120}},
-{"CHAIN ARC",   {PUL,112,71,40, 30,10,104,58,30,40,  0,56,112,30, 88, 0,18,108,26,1,56,40,28,MONO,22, 0,0,132}},
-{"TESLA",       {SUP,112,76,66, 70, 6, 88,44,40,46,  0,60,114,34, 72,24, 6,104,30,2,52,34,32,UNI, 14, 0,0,132}},
-{"SHORTED",     {SAW,116,57,60, 96,56, 70,96,70,26,  0,46, 40,14, 98,44, 0,127, 0,2,20, 8, 8,MONO, 6, 0,0,132}},
-{"GROUND WIRE", {TRI, 10,52, 0,127, 3, 44,10,70,30,  0,86,  0,70, 30, 0, 0,64, 0,2,20, 0, 4,MONO,24, 0,0,132}},
-{"SUPERNOVA",   {SUP,118,76,80, 64,10,108,16,30,80,  4,80,120,64, 60, 0, 8,84,70,3,62,46,76,UNI, 18, 0,0, 90}},
-{"FIRST RAY",   {SAW, 86,76,14, 20, 0, 92,28,24,70, 10,70,110,56, 66, 0,14,46,60,3,64,50,70,MONO,46, 0,0, 90}},
-{"CORE BURN",   {SAW,110,52,60,124,30, 60,66,44,70,  2,70,100,36, 20,30, 0,127, 8,3,30, 8,26,UNI, 20, 0,0, 90}},
-{"DEAD WEIGHT", {SAW, 92,52,52,127, 4, 26,24,30,90, 12,90,118,60, 10,10, 0,70,10,3,20, 0,30,MONO,44, 0,0, 90}},
-{"CLIFFHANGER", {PUL,104,76,48, 56, 4,100,36,34,44,  0,58,110,30, 80, 0,16,96,36,2,54,38,30,UNI, 20, 0,0,120}},
-{"ROLL CREDITS",{SUP,104,71,48, 40, 0, 94,24,36,50,  0,60,112,40, 68, 0,10,74,50,3,56,42,40,MONO,30, 0,0,120}},
-{"BENT METAL",  {FMS,116,52,50, 96,30, 88,58,50,34,  0,46, 50,16, 72,30, 0,127, 0,2,20, 8,10,MONO, 8,112,0,122}},
-{"LOW ORBIT",   {SAW, 40,52,12,127, 0, 32,62,20,46,  0,70,112,28, 44,70, 0,84, 0,2,20, 0, 6,MONO,18, 0,0,122}},
+{"BAR LIGHTS",{PUL,96,76,30,56,2,98,34,26,50,0,60,112,36,74,0,12,70,46,3,52,34,30,UNI,16,0,0,120,106,88}},
+{"LAST ONE IN",{SUP,100,57,36,60,4,86,30,44,46,0,56,104,32,68,0,10,92,30,2,46,30,26,MONO,26,0,0,120,108,92}},
+{"GRAVEL",{PUL,108,57,24,90,40,78,62,60,34,0,50,60,18,40,0,0,127,0,2,20,6,8,MONO,8,0,0,120,38,96}},
+{"SUBFLOOR",{FMS,20,52,2,127,0,52,0,40,26,0,56,70,22,20,0,0,54,0,2,20,0,6,MONO,8,52,0,120,0,72}},
+{"WAR CRY",{SAW,110,57,40,70,8,74,56,48,50,2,60,110,38,82,0,20,122,18,2,46,30,34,UNI,24,0,0,92,108,94}},
+{"THE DEEP",{PUL,64,52,14,127,10,42,60,30,80,4,80,116,36,12,40,0,108,0,2,20,0,16,MONO,34,0,0,92,16,90}},
+{"JUMPSTART",{SAW,112,71,18,56,6,90,46,40,34,0,54,104,28,80,0,10,112,20,2,48,32,24,MONO,18,0,0,120,100,94}},
+{"SECOND WIND",{SUP,110,76,58,50,0,104,18,30,60,4,64,116,46,64,0,8,60,56,3,54,38,44,UNI,12,0,0,120,112,86}},
+{"ANGLE GRIND",{FMS,112,57,40,80,44,96,40,30,36,0,50,70,20,64,16,0,127,0,2,20,8,10,MONO,6,127,0,120,42,96}},
+{"KEEL",{TRI,70,52,4,120,0,74,24,20,50,0,70,104,28,16,0,0,104,6,2,20,0,6,MONO,16,0,0,120,14,90}},
+{"CHAIN ARC",{PUL,112,71,40,48,10,104,58,30,40,0,56,112,30,88,0,18,108,26,1,56,40,28,MONO,22,0,0,132,104,90}},
+{"TESLA",{SUP,112,76,66,70,6,88,44,40,46,0,60,114,34,72,24,6,104,30,2,52,34,32,UNI,14,0,0,132,114,96}},
+{"SHORTED",{SAW,116,57,60,96,56,70,96,70,26,0,46,40,14,98,44,0,127,0,2,20,8,8,MONO,6,0,0,132,42,98}},
+{"GROUND WIRE",{TRI,10,52,0,127,3,44,10,70,30,0,86,0,70,30,0,0,80,0,2,20,0,4,MONO,24,0,0,132,0,66}},
+{"SUPERNOVA",{SUP,118,76,80,64,10,108,16,30,80,4,80,120,64,60,0,8,84,70,3,62,46,76,UNI,18,0,0,90,118,92}},
+{"FIRST RAY",{SAW,86,76,14,34,0,92,28,24,70,10,70,110,56,66,0,14,46,60,3,64,50,70,MONO,46,0,0,90,86,66}},
+{"CORE BURN",{SAW,110,52,60,124,30,60,66,44,70,2,70,100,36,20,30,0,127,8,3,30,8,26,UNI,20,0,0,90,66,96}},
+{"DEAD WEIGHT",{SAW,92,52,52,127,4,37,24,30,90,12,90,118,60,10,10,0,70,10,3,20,0,30,MONO,44,0,0,90,26,90}},
+{"CLIFFHANGER",{PUL,104,76,48,56,4,100,36,34,44,0,58,110,30,80,0,16,96,36,2,54,38,30,UNI,20,0,0,120,104,92}},
+{"ROLL CREDITS",{SUP,104,71,48,56,0,94,24,36,50,0,60,112,40,68,0,10,74,50,3,56,42,40,MONO,30,0,0,120,108,88}},
+{"BENT METAL",{FMS,116,52,50,96,30,88,58,50,34,0,46,50,16,72,30,0,127,0,2,20,8,10,MONO,8,112,0,122,42,96}},
+{"LOW ORBIT",{SAW,40,52,12,127,0,40,62,20,46,0,70,112,28,44,70,0,96,0,2,20,0,6,MONO,18,0,0,122,14,90}},
 };
 
 /* -------------------------------------------------------------- the state */
@@ -228,7 +228,7 @@ static u8 LBP[NP];static float lbg;
 static void v_on(i32 n,i32 vel){
  i32 i,b=-1,top=vcap<MYV?vcap:MYV;note_seen(n,vel);if(rec){if(P[MODE]!=POLY)close_open();lev_add(n,vel);}
  if(P[MODE]!=POLY){voice_t*v=&V[0];float t=mtof((float)n);i32 was=v->gate;for(i=1;i<MYV;i++)if(!vown[i])V[i].gate=0;
-  v->tgt=t;if(!P[GLI]||v->amp<0.001f)v->inc=t;v->note=n;v->gate=1;v->vel=vel/127.0f;if(!was){v->stage=0;v->fe=1;}else if(P[GLI]<4)v->fe=1;return;}
+  v->tgt=t;if(!P[GLI]||v->amp<0.001f)v->inc=t;v->note=n;v->gate=1;v->vel=vel/127.0f;if(!was){v->stage=0;v->fe=1;if(P[FAT]>20&&v->amp<0.05f){v->ph[0]=v->ph[1]=v->ph[6]=0;v->ph[2]=0.31f;}}else if(P[GLI]<4)v->fe=1;return;}
  for(i=0;i<top;i++)if(V[i].note==n&&V[i].gate&&!vown[i]){b=i;break;}
  if(b<0)for(i=0;i<top;i++)if(!V[i].gate&&(b<0||V[i].amp<V[b].amp))b=i;
  if(b<0)for(i=0;i<top;i++)if(!vown[i]&&(b<0||V[i].age<V[b].age))b=i;
@@ -376,9 +376,9 @@ static i32 tn,tlast=-1;static u32 tseed,boots;
 enum{OARC=NP+1,OMUS,OWAIT,OVER,OKEY,OLRN,OLEAN,OSEN,KFAT,KVOL=KFAT+4};
 #define PGP(i) (page==7?KVOL+(i):cur==KIT&&!page?KFAT+(i):PG[page][i])
 static const char*const KN[4]={"FAT","LONG","EDGE","XCITE"};static const i32 OMAX[8]={1,NT+1,10,0,2,1,3,10};static const char*const LEANN[4]={"OFF","OPEN","WAVE","BOTH"};
-static const u8 PG[9][4]={{CUT,LCUT,DMIX,DRV},{CHO,DTIM,DFB,REV},{ATK,DEC,SUS,REL},{LRATE,LCUT,LPIT,FENV},{RES,DET,SUB,NOIS},{MODE,GLI,WAVE,NP},{OARC,OMUS,OWAIT,OVER},{0,0,0,0},{OKEY,OLRN,OLEAN,OSEN}};
-static const char*const PL[9][4]={{"FILTER","LFO","ECHO","XCITE"},{"CHORUS","TIME","REPEAT","SPACE"},{"ATTACK","DECAY","SUSTAIN","RELEASE"},{"RATE","WOBBLE","VIBRATO","SWEEP"},{"RESO","DETUNE","SUB","NOISE"},{"VOICE","GLIDE","WAVE","TUNE"},{"ARCADE","SONG","WAIT","VERSION"},{"LEVEL","LEVEL","LEVEL","LEVEL"},{"KEY","LEARN","PRESS","TOUCH"}};
-static const char*const PN[9]={"HOME","FX","ENVELOPE","LFO","EDIT","GLOBAL","SHIP","LOOP","JAM"};
+static const u8 PG[10][4]={{CUT,LCUT,DMIX,DRV},{CHO,DTIM,DFB,REV},{ATK,DEC,SUS,REL},{LRATE,LCUT,LPIT,FENV},{RES,DET,SUB,NOIS},{MODE,GLI,WAVE,NP},{OARC,OMUS,OWAIT,OVER},{0,0,0,0},{OKEY,OLRN,OLEAN,OSEN},{FAT,WID,SUB,DRV}};
+static const char*const PL[10][4]={{"FILTER","LFO","ECHO","XCITE"},{"CHORUS","TIME","REPEAT","SPACE"},{"ATTACK","DECAY","SUSTAIN","RELEASE"},{"RATE","WOBBLE","VIBRATO","SWEEP"},{"RESO","DETUNE","SUB","NOISE"},{"VOICE","GLIDE","WAVE","TUNE"},{"ARCADE","SONG","WAIT","VERSION"},{"LEVEL","LEVEL","LEVEL","LEVEL"},{"KEY","LEARN","PRESS","TOUCH"},{"UMMPH","WIDE","SUB","BITE"}};
+static const char*const PN[10]={"HOME","FX","ENVELOPE","LFO","EDIT","GLOBAL","SHIP","LOOP","JAM","FULL POWNER"};
 static const char*const ARPN[9]={"OFF","UP","DOWN","UP + DOWN","AS PLAYED","CHAOS","GATE","GLYPH","OCTAVES"};
 static i32 pmax(i32 p){return p==MODE?2:p==WAVE?6:p==DTIM?4:127;}
 /* lights and messages the screen shows */
@@ -437,7 +437,7 @@ static void press(i32 n,i32 v){n&=127;
  if(other_key(n)){if(!learn&&physical>0)physical--;}else if(learn)v_off(kmap[n]);else key(kmap[n],0);}
 static void btn(i32 b){char t[24];i32 i;
  switch(b){
- case BFX:page=page==1?0:1;break;case BENV:page=page==2?0:2;break;case BLFO:page=page==3?0:3;break;case BEDIT:if(page==7){if(ledit){ledit=0;cpy(t,"KEPT ON ");cpy(t+8,LN[lsel]);if(LY[lsel].snd<NS)say(SND[LY[lsel].snd].n,t);else say(LN[lsel],"KEPT");break;}if(rec){say("REC","FINISH IT FIRST");break;}
+ case BFX:page=page==1?9:page==9?0:1;break;case BENV:page=page==2?0:2;break;case BLFO:page=page==3?0:3;break;case BEDIT:if(page==7){if(ledit){ledit=0;cpy(t,"KEPT ON ");cpy(t+8,LN[lsel]);if(LY[lsel].snd<NS)say(SND[LY[lsel].snd].n,t);else say(LN[lsel],"KEPT");break;}if(rec){say("REC","FINISH IT FIRST");break;}
    if(!LY[lsel].on)for(i=0;i<4;i++)if(LY[i].on)lsel=i;if(!LY[lsel].on){say("NEW LOOP","PRESS REC");break;}
    if(LY[lsel].kit){say(LN[lsel],"DRUMS STAY DRUMS");break;}ledit=1;hands(LY[lsel].snd);say(LN[lsel],"TURN @: ITS VOICE");break;}page=page==4?0:4;break;case BGLO:page=page==5?8:page==8?6:page==6?0:5;break;
  case BHOME:ledit=0;if(page){page=0;break;}page=7;if(learn)loop_stop();
@@ -509,12 +509,12 @@ EXPORT(sf_pack) i32 sf_pack(u8*o){u8*a=o;i32 i;u8 h[6]={'S','F','L','1',NP,(u8)q
  for(i=0;i<nlev;i++){PUT(&lev[i].raw,2)PUT(&lev[i].len,2)PUT(&lev[i].n,1){u8 v=lev[i].v&127;PUT(&v,1)}}return (i32)(o-a);}
 EXPORT(sf_kept) void sf_kept(i32 slot,i32 ok){char t[4];i32 loud=lsave==2;lsave=0;if(!ok){say("LOOP","NOT KEPT");return;}lused|=(u8)(1<<slot);if(lcur>=8)lcur=8+slot;ldirty=0;if(loud||!msgt||lwant<0){num(slot+1,t);say("KEPT AS LOOP",t);}}
 EXPORT(sf_gone) void sf_gone(i32 slot){lused&=(u8)~(1<<slot);lerase=-1;}
-EXPORT(sf_unpack) void sf_unpack(const u8*o,i32 n){i32 i,was=play,ok=n>=16+NP&&o[0]=='S'&&o[1]=='F'&&o[2]=='L'&&o[3]=='1'&&o[4]==NP&&o[5]<6,slot=lwant;i16 w[3];lwant=-1;
- if(ok){const u8*k=o+6;i16 c=(i16)(k[2]|k[3]<<8);ok=c>0&&c<=LMAX&&n==16+NP+4*(10+NP)+c*6;}
+EXPORT(sf_unpack) void sf_unpack(const u8*o,i32 n){i32 i,was=play,np=n>4?o[4]:0,ok=n>=16+np&&o[0]=='S'&&o[1]=='F'&&o[2]=='L'&&o[3]=='1'&&(np==NP||np==28)&&o[5]<6,slot=lwant;i16 w[3];lwant=-1;
+ if(ok){const u8*k=o+6;i16 c=(i16)(k[2]|k[3]<<8);ok=c>0&&c<=LMAX&&n==16+np+4*(10+np)+c*6;}
  if(!ok){if(slot>=8)lused&=(u8)~(1<<(slot-8));say("LOOP","CAN'T READ IT");return;}
- play=0;all_off();lay_wipe();qi=o[5];o+=6;GET(w,6)GET(&trimg,4)GET(P,NP)
+ play=0;all_off();lay_wipe();qi=o[5];o+=6;GET(w,6)GET(&trimg,4)P[WID]=P[FAT]=0;GET(P,np)
  cur=w[2]<0?0:INT(w[2]);bank=cur<NS?BKOF(cur):BANKS;arpon=0;if(!P[ARPM]||P[ARPM]>8)P[ARPM]=1;for(i=0;i<NP;i++)if(P[i]>127&&i!=TEMPO)P[i]=127;if(P[TEMPO]<50||P[TEMPO]>200)P[TEMPO]=120;if(P[WAVE]>6)P[WAVE]=0;if(P[MODE]>2)P[MODE]=0;
- for(i=0;i<4;i++){u8 b[4];GET(b,4)GET(&LY[i].snd,2)GET(&LY[i].g,4)GET(LY[i].p,NP)LY[i].on=b[0]&1;LY[i].vol=b[1]&127;LY[i].kit=b[2]&1;LY[i].seq=b[3];if(b[3]>lseq)lseq=b[3];LY[i].lf=0;LY[i].snd=(i16)(LY[i].snd<0?0:INT(LY[i].snd));if(!(LY[i].g>0&&LY[i].g<8))LY[i].g=1;if(LY[i].p[WAVE]>6)LY[i].p[WAVE]=0;if(LY[i].p[MODE]>2)LY[i].p[MODE]=0;}
+ for(i=0;i<4;i++){u8 b[4];GET(b,4)GET(&LY[i].snd,2)GET(&LY[i].g,4)LY[i].p[WID]=LY[i].p[FAT]=0;GET(LY[i].p,np)LY[i].on=b[0]&1;LY[i].vol=b[1]&127;LY[i].kit=b[2]&1;LY[i].seq=b[3];if(b[3]>lseq)lseq=b[3];LY[i].lf=0;LY[i].snd=(i16)(LY[i].snd<0?0:INT(LY[i].snd));if(!(LY[i].g>0&&LY[i].g<8))LY[i].g=1;if(LY[i].p[WAVE]>6)LY[i].p[WAVE]=0;if(LY[i].p[MODE]>2)LY[i].p[MODE]=0;}
  nlev=w[1];for(i=0;i<nlev;i++){GET(&lev[i].raw,2)GET(&lev[i].len,2)GET(&lev[i].n,1)GET(&lev[i].v,1)lev[i].n&=127;}
  looplen=w[0]<TPQ*4?TPQ*4:w[0];ltick=0;lfr=0;requant();loopi=0;lcur=slot<8?LNEW:slot;ldirty=0;play=was==1;}
 EXPORT(sf_loop) i32 sf_loop(i32 w){if(w==3)return lcur;if(w==17)return ldirty;if(w==18)return ledit&&page==7;return w==0?nlev:w==1?looplen:w==2?ltick:w<8?LY[w-4].on*(1+EXT(LY[w-4].snd)):w<16?vown[w-8]*V[w-8].gate:0;}
@@ -531,18 +531,23 @@ static float tcoef(i32 v,float lo,float hi){return 1.0f-exp2_(-1.4427f/(SR*lo*ex
 #define CB 16
 static i16 VC[NV+2][2][129];static struct{const i16*t,*m;float f;}vck[NV+2];
 static float vgain=1;                       /* the boot songs' own mixer */
+/* What makes a sound wide is kept apart from its middle: the detuned saws pull to alternate sides in sdp, which gets one filter of its
+ * own on the second core. Fold it to mono and the middle is still all there. */
+static float sdb[256] SF_POOL,*sdp=sdb,sdc,sdw;
 static void voices(float*out,i32 n,const u8*Q,i32 lo,i32 hi){
+ float wd=Q[WID]/127.0f,fat=Q[FAT]/127.0f;i32 wi=Q[WID]>0;
  i32 i,s;float A=tcoef(Q[ATK],0.0015f,10.5f),D=tcoef(Q[DEC],0.012f,8.5f),R=tcoef(Q[REL],0.01f,8.6f),S=Q[SUS]/127.0f,FD=tcoef(Q[FDEC],0.015f,8.2f);
  float det=Q[DET]/127.0f,m2=Q[MIX2]/127.0f,sub=Q[SUB]/127.0f,ns=Q[NOIS]/127.0f*0.5f,r2=exp2_((Q[SEMI2]-64)/12.0f)*(1.0f+det*0.012f);
  float gl=Q[GLI]?tcoef(Q[GLI],0.006f,6.0f):1.0f;gl=1.0f-exp2_(16.0f*-1.4427f*gl);
  float lf=sin1(lfo),reso=Q[RES]/127.0f,k=1.85f-1.7f*reso,vib=1.0f+lf*(Q[LPIT]/127.0f)*(Q[LPIT]/127.0f)*0.06f+lnv,tn=exp2_(tune/12.0f);
  float fmi=Q[FMI]/127.0f,comp=(1.0f+reso*0.7f)*vgain*lng;i32 w=Q[WAVE],uni=Q[MODE]==UNI;
- static const float DT[5]={0,0.0095f,-0.0101f,0.0193f,-0.0188f};
+ float sb;static const float DT[5]={0,0.0095f,-0.0101f,0.0193f,-0.0188f};
  for(i=lo;i<hi;i++){voice_t*v=&V[i];float f,oc,g,a1,a2,a3,inc,inc2;
   if(i>=vcap&&i<NV-1){v->amp=0;v->gate=0;}
   if(!v->gate&&v->amp<0.0002f){v->amp=0;continue;}
   if(v->fe<0.00001f)v->fe=0;if(absf(v->s1)+absf(v->s2)<1e-9f)v->s1=v->s2=0;if(absf(v->s3)+absf(v->s4)<1e-9f)v->s3=v->s4=0;
   v->inc+=(v->tgt-v->inc)*gl;f=v->inc*vib*tn;inc=clampf(f,0.0001f,0.45f);inc2=clampf(f*r2,0.0001f,0.45f);
+  if(wi){float z=v->amp*wd+0.0001f;sdc+=z*((Q[CUT]/127.0f)*9.6f+(Q[FENV]/127.0f)*6.0f*v->fe*(0.45f+0.55f*v->vel)+(v->note-60)*0.035f+lnf);sdw+=z;}
   oc=(Q[CUT]/127.0f)*9.6f+(Q[FENV]/127.0f)*6.0f*v->fe*(0.45f+0.55f*v->vel)+lf*(Q[LCUT]/127.0f)*3.0f+(v->note-60)*0.035f+lnf;
   g=clampf(28.0f*exp2_(oc)/SR,0.0007f,0.32f);{float x=g*3.14159f,x2=x*x;g=x*(1+x2*(0.33333f+x2*(0.13333f+x2*0.0539f)));}
   {float a=v->g1;(void)a;}
@@ -550,26 +555,26 @@ static void voices(float*out,i32 n,const u8*Q,i32 lo,i32 hi){
   float pw=0.5f+0.35f*lf*det;const i16*T0=0,*T1=0,*M0=0,*M1=0;float vf=0,sg[3]={inc,inc,inc};
   if(w==VOX){float vp=fmi*2*(1-0.45f*v->fe);i32 a,z=((i32)v->note-35)/3,q;vp=clampf(vp,0,1.999f);a=(i32)vp;vf=vp-a;z=z<0?0:z>16?16:z;T0=VT_+(z*3+a)*129;T1=T0+129;q=z+((i32)Q[SEMI2]-64)/3;q=q<0?0:q>16?16:q;M0=VT_+(q*3+a)*129;M1=M0+129;if(vck[i].t!=T0||vck[i].m!=M0||absf(vck[i].f-vf)>0.012f){i32 k_=(i32)(vf*256),e_;vck[i].t=T0;vck[i].m=M0;vck[i].f=vf;for(e_=0;e_<129;e_++){VC[i][0][e_]=(i16)(T0[e_]+((T1[e_]-T0[e_])*k_>>8));VC[i][1][e_]=(i16)(M0[e_]+((M1[e_]-M0[e_])*k_>>8));}}T0=VC[i][0];M0=VC[i][1];   /* the mouth opens as the note starts */
    for(q=0;q<3;q++){float r=(float)(clockn&0xFFFFF)*(1.0f/44100.0f);sg[q]=inc*(1+det*(q==0?0.0f:q==1?0.0075f:-0.0068f)+(det>0?0.0032f:0.0015f)*sin1(r*(4.9f+q*0.43f)+i*0.29f+q*0.37f)*(1-v->fe)+0.0018f*sin1(r*(0.61f+q*0.17f)+i*0.41f));}}
-  for(s=0;s<n;s++){float x=0,o2,e;
+  for(s=0;s<n;s++){float x=0,y=0,o2,e;
    switch(w){
    case SAW:x=saw(&v->ph[0],inc);break;
    case PUL:x=pul(&v->ph[0],inc,0.5f-0.3f*det+0.0f*pw);break;
    case TRI:x=trii(&v->ph[0],inc)*1.3f;break;
-   case SUP:{i32 q;x=saw(&v->ph[0],inc);for(q=1;q<5;q++)x+=0.8f*saw(&v->ph[2+q],inc*(1.0f+DT[q]*(0.15f+det*1.4f)));x*=0.42f;}break;
+   case SUP:{i32 q;x=saw(&v->ph[0],inc);if(wi){float t;for(q=1;q<5;q++){t=0.8f*saw(&v->ph[2+q],inc*(1.0f+DT[q]*(0.15f+det*1.4f)));x+=t;if(q==1||q==4)y+=t;else y-=t;}y*=0.40f;}else for(q=1;q<5;q++)x+=0.8f*saw(&v->ph[2+q],inc*(1.0f+DT[q]*(0.15f+det*1.4f)));x*=0.42f;}break;
    case FMS:{float m=sin1(v->ph[3]);v->ph[3]+=inc2;if(v->ph[3]>=1)v->ph[3]-=1;x=sin1(v->ph[0]+m*fmi*(0.12f+0.9f*v->fe));v->ph[0]+=inc;if(v->ph[0]>=1)v->ph[0]-=1;x*=1.25f;}break;
-   case VOX:{i32 q,nq=det>0?3:1;for(q=0;q<nq;q++){float*p=&v->ph[q?q+1:0],g_=*p*128,f_;i32 k_=(i32)g_;f_=g_-k_;k_&=127;x+=T0[k_]+(T0[k_+1]-T0[k_])*f_;*p+=sg[q];if(*p>=1)*p-=1;}x*=nq==3?(1.55f/32768):(2.6f/32768);}break;
+   case VOX:{i32 q,nq=det>0?3:1;for(q=0;q<nq;q++){float*p=&v->ph[q?q+1:0],g_=*p*128,f_;i32 k_=(i32)g_;f_=g_-k_;k_&=127;{float t=T0[k_]+(T0[k_+1]-T0[k_])*f_;x+=t;if(q)y+=q==1?t:-t;}*p+=sg[q];if(*p>=1)*p-=1;}y*=1.2f/32768;x*=nq==3?(1.55f/32768):(2.6f/32768);}break;
    default:{float p=v->ph[0];x=0.55f*sin1(p)+0.35f*sin1(2*p)+0.22f*sin1(3*p)+0.14f*sin1(4*p)+0.10f*sin1(6*p);p+=inc;if(p>=1)p-=1;v->ph[0]=p;}}
    if(w==VOX){if(m2>0){float g_=v->ph[1]*128,f_;i32 k_=(i32)g_;f_=g_-k_;k_&=127;o2=(M0[k_]+(M0[k_+1]-M0[k_])*f_)*(3.0f/32768);v->ph[1]+=inc2;if(v->ph[1]>=1)v->ph[1]-=1;}else o2=0;}else if(m2<=0&&!uni)o2=0;else o2=w==FMS||w==ORG?trii(&v->ph[1],inc2)*0.6f:w==PUL?pul(&v->ph[1],inc2,0.5f):saw(&v->ph[1],inc2);
-   if(uni){o2+=saw(&v->ph[2],inc*0.9945f*(1-det*0.004f));}
+   if(uni){float t=saw(&v->ph[2],inc*0.9945f*(1-det*0.004f));y+=(o2-t)*m2*0.42f;o2+=t;}
    x+=o2*m2*0.7f+ns*rndf();
-   if(sub>0){float p=v->ph[6]+inc*0.5f;if(p>=1)p-=1;v->ph[6]=p;x+=sub*(sin1(p)*1.1f+0.0f);}
+   sb=0;if(sub>0){float p=v->ph[6]+inc*0.5f;if(p>=1)p-=1;v->ph[6]=p;e=sin1(p)*1.1f;x+=sub*(1-fat*0.75f)*e;sb=sub*fat*0.46f*e;}
    e=v->gate?(v->stage==0?1.25f:S):0;
    if(v->gate){if(v->stage==0){v->amp+=(e-v->amp)*A;if(v->amp>=1){v->amp=1;v->stage=1;}}else v->amp+=(S-v->amp)*D;}else v->amp-=v->amp*R;
    v->fe-=v->fe*FD;
    x=sat(x*0.6f*(1+reso*0.5f));
    {float v3=x-v->s2,v1=a1*v->s1+a2*v3,v2=v->s2+a2*v->s1+a3*v3;v->s1=2*v1-v->s1;v->s2=2*v2-v->s2;x=v2;}
    {float v3=x-v->s4,v1=b1*v->s3+b2*v3,v2=v->s4+b2*v->s3+b3*v3;v->s3=2*v1-v->s3;v->s4=2*v2-v->s4;x=v2;}
-   out[s]+=x*comp*v->amp*(0.35f+0.65f*v->vel);}}
+   {float a=v->amp*(0.35f+0.65f*v->vel)*comp;out[s]+=(x+sb)*a;if(wi)sdp[s]+=y*a*wd*0.6f;}}}
  }}
 /* ------------------------------------------------- the boot-up plays itself ---
  * Seven of the songs, a few bars each, played by the synth's own sounds. The first is First Flight @ First Light, four bars
@@ -652,26 +657,39 @@ EXPORT(sf_out) float*sf_out(i32 c){return outb[c];}
 static inline i32 q16(float x){x*=20000.0f;return (i32)(x>32767?32767:x<-32768?-32768:x);}
 /* The first core plays the voices into outb[0] and the drums into outb[1], 16 samples at a time; the effects follow on
  * the second core, one step behind, and turn the same two buffers into left and right. With one core they run in turn. */
-static struct{float dv,pre,post,ch,dm,fb,rm,dt,step,pk;i32 n;}fx;static i32 cores2;
+static struct{float dv,pre,post,ch,dm,fb,rm,dt,step,pk,wd,ft;i32 n;}fx;static i32 cores2;
 #define FXC (256/CB)
-static float fxt[FXC],fxa[FXC],fxb[FXC];      /* for each step: the sound's own level, and how far the kick ducks it (from, to) */
+static float fxt[FXC],fxa[FXC],fxb[FXC],fxc[FXC];      /* for each step: the sound's own level, and how far the kick ducks it (from, to) */
 static volatile i32 fxready;
 #ifdef SF_CORE2
 #define SYNC() plat_cpu2_sync()
 #else
 #define SYNC()
 #endif
+/* Ummph: three bands, each pulled towards the same fullness (quiet parts up, loud parts down), then pushed into a soft edge. The
+ * lows also get overtones, so a small speaker has something to play. */
+static float ulp,ub1,ub2,ue[3],ug[3]={1,1,1},yl1,yl2,yh,dph,wdm,uo,uo2;
+static float lg2(float x){union{float f;u32 i;}u;u.f=x;return (float)u.i*1.1920929e-7f-126.94269f;}
 static void fx_step(i32 c){i32 at=c*CB,s,i,m=fx.n-at<CB?fx.n-at:CB;float dv=fx.dv,pre=fx.pre,post=fx.post,ch=fx.ch,dm=fx.dm,fb=fx.fb,rm=fx.rm,dt=fx.dt,pk=fx.pk,tg=fxt[c],du=fxa[c],ddu=(fxb[c]-du)/m;
-  float*o0=outb[0]+at,*o1=outb[1]+at;
+  float*o0=outb[0]+at,*o1=outb[1]+at,*oy=sdb+at,ft=fx.ft,wd=fx.wd,yc=fxc[c],ea[3]={0,0,0},dg[3]={0,0,0};i32 wi=wd>0.004f||wdm>0.004f;
+  if(ft>0.004f){static const float TH[3]={0.115f,0.105f,0.042f};for(i=0;i<3;i++){float e=ue[i],t=1;if(e>0.0009f){float d=lg2(TH[i]/e);t=exp2_(d>0?d*0.46f:d*0.55f);t=t>3.2f?3.2f:t;if(e<0.006f)t=1+(t-1)*(e-0.0009f)*196.0f;}t=1+(t-1)*ft;dg[i]=((ug[i]+(t-ug[i])*0.10f)-ug[i])/m;}}
+  if(absf(ulp)<1e-9f)ulp=0;if(absf(ub1)<1e-9f)ub1=0;if(absf(ub2)<1e-9f)ub2=0;if(absf(yl1)+absf(yl2)<1e-9f)yl1=yl2=0;if(absf(yh)<1e-9f)yh=0;if(absf(uo)+absf(uo2)<1e-9f)uo=uo2=0;
   if(absf(dlpL)<1e-9f)dlpL=0;if(absf(dlpR)<1e-9f)dlpR=0;if(absf(dcy)<1e-9f)dcy=0;for(i=0;i<8;i++)if(absf(rlp[i])<1e-9f)rlp[i]=0;
   {float c1=cph+0.55f/SR*m,sa=sin1(cph),sb=sin1(cph+0.31f),da=(sin1(c1)-sa)/m,db=(sin1(c1+0.31f)-sb)/m;if(dsm<0)dsm=0;
+  float dy=0.31f/SR*m,sya=sin1(dph),syb=sin1(dph*2+0.4f),dya=(sin1(dph+dy)-sya)/m,dyb=(sin1((dph+dy)*2+0.4f)-syb)/m;dph+=dy;if(dph>=1)dph-=1;
   for(s=0;s<m;s++){float x=o0[s]*0.62f,l,r,wl,wr;
+   {float lk=0;if(ft>0.004f){ulp+=(x-ulp)*0.021f;lk=ulp*ft*0.40f;x-=lk;}          /* the bottom stays out of the drive */
    if(dv>0.01f){float d=sat(x*pre+0.12f*dv);x=x*(1-dv)*0.8f+d*post*(0.25f+0.75f*dv);}
+   if(ft>0.004f){float a,b,h;x+=lk*(1-0.2f*dv);ub1+=(x-ub1)*0.026f;a=ub1;h=x-a;ub2+=(h-ub2)*0.27f;b=ub2;h-=b;ea[0]+=absf(a);ea[1]+=absf(b);ea[2]+=absf(h);
+    for(i=0;i<3;i++)ug[i]+=dg[i];a*=ug[0];{float o=sat(a*(11.0f+5.0f*dv)+0.45f);uo+=(o-uo)*0.034f;uo2+=(o-uo-uo2)*0.30f;x=a+b*ug[1]+h*ug[2]+ft*(0.10f+0.26f*dv)*uo2;}x=x*(1-ft*0.45f)+ft*0.45f*sat(x*1.9f)*0.72f;}}
    dcy=x-dcx+0.9985f*dcy;dcx=x;x=dcy;
    /* chorus */
    cb[cw&2047]=x;cph+=0.55f/SR;if(cph>=1)cph-=1;
    {float a=420+230*sa,b=520+260*sb;sa+=da;sb+=db;i32 ia=(i32)a,ib=(i32)b;float fa=a-ia,fc=b-ib;
-    float ca=cb[(cw-ia)&2047]*(1-fa)+cb[(cw-ia-1)&2047]*fa,cc=cb[(cw-ib)&2047]*(1-fc)+cb[(cw-ib-1)&2047]*fc;l=x+ch*0.75f*ca;r=x+ch*0.75f*cc;}cw++;
+    float ca=cb[(cw-ia)&2047]*(1-fa)+cb[(cw-ia-1)&2047]*fa,cc=cb[(cw-ib)&2047]*(1-fc)+cb[(cw-ib-1)&2047]*fc;l=x+ch*0.75f*ca;r=x+ch*0.75f*cc;}
+   if(wi){float y=oy[s],q,a,b;i32 ia,ib;wdm+=(wd-wdm)*0.001f;yl1+=(y-yl1)*yc;yl2+=(yl1-yl2)*yc;y=yl2;if(dv>0.01f)y*=0.62f*(1+dv*1.1f);if(ft>0.004f)y*=0.5f*(ug[1]+ug[2]);
+    a=205+70*sya;b=372+88*syb;sya+=dya;syb+=dyb;ia=(i32)a;ib=(i32)b;a-=ia;b-=ib;q=cb[(cw-ia)&2047]*(1-a)+cb[(cw-ia-1)&2047]*a-cb[(cw-ib)&2047]*(1-b)-cb[(cw-ib-1)&2047]*b;   /* two short, drifting echoes, one a side */
+    y+=q*0.40f*wdm;yh+=(y-yh)*0.030f;y-=yh;l+=y;r-=y;}cw++;
    l*=1-ch*0.28f;r*=1-ch*0.28f;
    /* ping-pong echo */
    dsm+=(dt-dsm)*0.0004f;{i32 id=(i32)dsm;float f=dsm-id;float a=(dl[0][(dw-id)&(DL-1)]*(1-f)+dl[0][(dw-id-1)&(DL-1)]*f)/20000.0f,b=(dl[1][(dw-id)&(DL-1)]*(1-f)+dl[1][(dw-id-1)&(DL-1)]*f)/20000.0f;
@@ -685,6 +703,7 @@ static void fx_step(i32 c){i32 at=c*CB,s,i,m=fx.n-at<CB?fx.n-at:CB;float dv=fx.d
    {float d=o1[s];l=sat(wl*volsm*du+d);r=sat(wr*volsm*du+d);du+=ddu;}o0[s]=l;o1[s]=r;{float a=absf(l);if(a>pk)pk=a;}
    if(++scdiv>=5){scdiv=0;if(scn<SCN)scope[scn++]=(i16)(l*30000);else if(l>=0&&trem<0)scn=0;trem=l;}
   }}
+  if(ft>0.004f)for(i=0;i<3;i++){float e=ea[i]/m;ue[i]+=(e-ue[i])*(e>ue[i]?0.22f:0.012f);}else for(i=0;i<3;i++)ug[i]=1;
   fx.pk=pk;}
 static void fx_job(u32 a){i32 c,nc=(fx.n+CB-1)/CB;(void)a;for(c=0;c<nc;c++){for(;;){i32 r;SYNC();r=fxready;if(r>c&&r<=nc)break;}SYNC();fx_step(c);}}
 static void my_voices(float*mb,i32 m,i32 a,i32 b){i32 w=opt[6];if(ln>0.004f&&w){if(w&1){lnf=ln*2.6f;lng=1+0.35f*ln;}if(w&2)lnv=ln*ln*0.02f*sin1(lnph);}voices(mb,m,P,a,b);lnf=lnv=0;lng=1;}
@@ -693,7 +712,7 @@ EXPORT(sf_render) void sf_render(i32 n){LCHK
  i32 at=0,s,i,two=0;float dv=P[DRV]/127.0f,pre=1.0f+dv*dv*22.0f,post=1.0f/(1.0f+dv*2.1f)*(1.0f+dv*0.25f),ch=P[CHO]/127.0f,dm=P[DMIX]/127.0f,fb=P[DFB]/127.0f*0.82f,rm=P[REV]/127.0f;
  static const float DV[5]={0.25f,0.3333f,0.5f,0.75f,1.0f};
  float dt=clampf(SR*60.0f/P[TEMPO]*DV[P[DTIM]>4?4:P[DTIM]],200,DL-4),step=P[TEMPO]*4.0f/(60.0f*SR);
- fx.dv=dv;fx.pre=pre;fx.post=post;fx.ch=ch;fx.dm=dm;fx.fb=fb;fx.rm=rm;fx.dt=dt;fx.n=n;fx.pk=0;fxready=0;
+ fx.dv=dv;fx.pre=pre;fx.post=post;fx.ch=ch;fx.dm=dm;fx.fb=fb;fx.rm=rm;fx.dt=dt;fx.wd=P[WID]/127.0f;fx.ft=P[FAT]/127.0f;fx.n=n;fx.pk=0;fxready=0;
 #ifdef SF_CORE2
  SYNC();cores2=two=plat_cpu2_on()&&plat_cpu2_run(fx_job,0);
 #endif
@@ -709,13 +728,13 @@ EXPORT(sf_render) void sf_render(i32 n){LCHK
   lfo+=0.05f*exp2_(P[LRATE]/127.0f*8.6f)*m/SR;if(lfo>=1)lfo-=1;
   ln+=(lnt-ln)*0.012f;lnph+=5.6f*m/SR;if(lnph>=1)lnph-=1;
   float*mb=outb[0]+at;
-  for(s=0;s<m;s++)mb[s]=0;if(bootplay){boot_seq(m);}if(bootplay){vgain=bmix[0];voices(mb,m,BB,0,1);vgain=1;voices(mb,m,BI,1,2);vgain=bmix[1];voices(mb,m,BA,2,tn?4:NV);if(tn){vgain=bmix[2];voices(mb,m,BL,4,NV);}vgain=cgain;voices(mb,m,CP,NV,NV+2);vgain=1;}else if(play==2){my_voices(mb,m,0,NV-1);vgain=lbg;voices(mb,m,LBP,NV-1,NV);if(LOOPS[lsong].c){vgain=cgain;voices(mb,m,CP,NV,NV+2);}vgain=1;}
+  sdp=sdb+at;sdc=sdw=0;for(s=0;s<m;s++)mb[s]=sdp[s]=0;if(bootplay){boot_seq(m);}if(bootplay){vgain=bmix[0];voices(mb,m,BB,0,1);vgain=1;voices(mb,m,BI,1,2);vgain=bmix[1];voices(mb,m,BA,2,tn?4:NV);if(tn){vgain=bmix[2];voices(mb,m,BL,4,NV);}vgain=cgain;voices(mb,m,CP,NV,NV+2);vgain=1;}else if(play==2){my_voices(mb,m,0,NV-1);vgain=lbg;voices(mb,m,LBP,NV-1,NV);if(LOOPS[lsong].c){vgain=cgain;voices(mb,m,CP,NV,NV+2);}vgain=1;}
   else if(play==1){float lk=lfo,tg=0.01f/(trimg>0.1f?trimg:0.1f);for(i=0;i<NV+2;i=s){i32 o=vown[i];for(s=i+1;s<NV+2&&vown[s]==o;s++);
    if(o){o--;vgain=LY[o].g*LY[o].vol*tg;lfo=LY[o].lf;voices(mb,m,LY[o].p,i,s);lfo=lk;}else my_voices(mb,m,i,s);vgain=1;}
    for(i=0;i<4;i++)if(LY[i].on){LY[i].lf+=0.05f*exp2_(LY[i].p[LRATE]/127.0f*8.6f)*m/SR;if(LY[i].lf>=1)LY[i].lf-=1;}}
   else my_voices(mb,m,0,NV);clockn+=m;
   {float du=1,q=(vol/127.0f)*(vol/127.0f)*2.0f,*o1=outb[1]+at;fxa[at/CB]=1;for(s=0;s<m;s++){float d=0;du=1;{d=drums();du=1-0.5f*(dke>1?1:dke)*(dgain>1.1f?1.1f:dgain);}if(!s)fxa[at/CB]=du;dvs+=(q-dvs)*0.002f;o1[s]=d*dvs*0.52f;}fxb[at/CB]=du;}
-  fxt[at/CB]=trimg;if(two){SYNC();fxready=at/CB+1;SYNC();}else fx_step(at/CB);
+  {float h=sdw>0?28.0f*exp2_(sdc/sdw)/SR:0.01f;fxc[at/CB]=clampf(h*7.5f/(1+h*7.0f),0.01f,0.9f);}fxt[at/CB]=trimg;if(two){SYNC();fxready=at/CB+1;SYNC();}else fx_step(at/CB);
   at+=m;}
 #ifdef SF_CORE2
  if(two&&plat_cpu2_wait()!=0){for(i=0;i<n;i++)outb[0][i]=outb[1][i]=0;fx.pk=0;}   /* the second core gave up: this block is quiet, the next is played by one */

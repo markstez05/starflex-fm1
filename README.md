@@ -8,6 +8,7 @@ A synth firmware built around the album [ST@R•FL€X](https://open.spotify.com
 
 - 112 sounds in eight banks, 14 for each track, including a choir and a solo opera voice
 - Six voices, seven kinds of oscillator, filter, LFO, drive, chorus, echo, reverb, arp and a note looper
+- UMMPH on any sound: thicker, louder in feel, with a low end that holds while the top gets dirty, and a WIDE knob beside it
 - A drum kit: one drum a key, with FAT, LONG, EDGE and XCITE on the four knobs
 - A loop with four layers, each with its own sound and level, on a page of its own. Quantize can be changed afterwards
 - A demo of every song on that page, taken apart into its layers, and room to keep eight loops of your own
@@ -41,6 +42,7 @@ If the FM-1 waits at UPDATING 0%, unplug the USB cable, try another port on the 
 | SAVE | Keep a sound in one of eight logs. On the loop page, keep the loop |
 | EDIT, on the loop page | Change the voice of the layer you touched last. PRESETS goes through them |
 | FX, ENV, LFO, EDIT, GLO | Four new jobs for the four knobs. GLO again opens JAM, and once more the ship's settings |
+| FX twice: KNOB 1–4 | FULL POWNER: ummph, how wide it reaches, sub, and bite |
 | JAM: KNOB 1–4 | Song key (all of it, or five notes), Learn the riff, what pressing harder does, how light a touch it takes |
 
 There are a few things we're not telling you about.

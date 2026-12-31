@@ -1,14 +1,35 @@
 /* ST@R•FL€X for the FM-1: joins the synth (starflex.c) to the FM-1's keys, knobs, lights, screen and memory. */
 #include "sf.h"
-#define SET_MAGIC 0x31584653u           /* "SFX1" */
+#define SET_MAGIC 0x32584653u           /* "SFX2" */
+#define OLD_MAGIC 0x31584653u           /* "SFX1", up to 1.5: 28 settings a sound */
+#define OLD_NPAR 28
 #define NUSER 8
-#define NPAR 28
+#define NPAR 30
 typedef struct {
     uint32_t magic;
     uint8_t user[NUSER * NPAR], trim[NUSER];
     uint32_t opts;                      /* since 0.3 */
 } settings_t;
 static settings_t sfx_set;
+/* logs from 1.5 and before: the same sounds, with the two new settings at nothing. In place, from the last byte back */
+static int old_set(int n)
+{
+    uint8_t *b = (uint8_t *)&sfx_set, t[NUSER + 4];
+    int i, k, o = 4 + NUSER * OLD_NPAR;
+    if (sfx_set.magic != OLD_MAGIC || n < o + NUSER)
+        return n;
+    for (i = 0; i < NUSER + 4; i++)
+        t[i] = b[o + i];
+    for (i = NUSER - 1; i >= 0; i--)
+        for (k = NPAR - 1; k >= 0; k--)
+            sfx_set.user[i * NPAR + k] = k < OLD_NPAR ? b[4 + i * OLD_NPAR + k] : 0;
+    for (i = 0; i < NUSER; i++)
+        sfx_set.trim[i] = t[i];
+    for (i = 0; i < 4; i++)
+        ((uint8_t *)&sfx_set.opts)[i] = t[NUSER + i];
+    sfx_set.magic = SET_MAGIC;
+    return n >= o + NUSER + 4 ? (int)sizeof sfx_set : (int)sizeof sfx_set - 4;
+}
 static volatile uint8_t sfx_quiet;          /* the flash is being written, or an update runs */
 static uint32_t sfx_keys, sfx_btn;
 static uint8_t sfx_knote[NKEYS];
@@ -29,7 +50,8 @@ void app_init(void)
     int n;
     plat_cpu2_set(1);                   /* the effects get the second core; without it, everything runs on the first */
     sf_init();
-    if ((n = plat_store_load(OBJ_SETTINGS, &sfx_set, sizeof sfx_set)) >= (int)(sizeof sfx_set - 4u) && sfx_set.magic == SET_MAGIC) {
+    n = old_set(plat_store_load(OBJ_SETTINGS, &sfx_set, sizeof sfx_set));
+    if (n >= (int)(sizeof sfx_set - 4u) && sfx_set.magic == SET_MAGIC) {
         for (i = 0; i < sizeof sfx_set.user; i++)
             sf_user()[i] = sfx_set.user[i] > 127u ? 127u : sfx_set.user[i];
         for (i = 0; i < NUSER; i++)

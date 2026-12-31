@@ -1,0 +1,13 @@
+wait 9500
+tap FX
+wait 60
+expect page 1
+tap FX
+wait 60
+turn K1 5
+wait 100
+shot ummph.png
+expect page 9
+tap FX
+wait 60
+expect page 0
